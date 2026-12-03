@@ -269,6 +269,33 @@ class VenueServiceImplTest {
   }
 
   @Test
+  @DisplayName("countPublicVenues returns the tenant-wide total in an organization workspace")
+  void countPublicVenuesReturnsTenantTotalOutsidePersonalWorkspace() {
+    when(venueMapper.countAll()).thenReturn(12L);
+
+    final var response = service.countPublicVenues(USER_ID);
+
+    assertThat(response.total()).isEqualTo(12L);
+    verify(venueMapper, never()).countPersonal(any(UUID.class));
+  }
+
+  @Test
+  @DisplayName("countPublicVenues scopes the total to the caller in a personal workspace")
+  void countPublicVenuesScopesToCallerInPersonalWorkspace() {
+    when(venueMapper.countPersonal(USER_ID)).thenReturn(3L);
+
+    TenantContext.setCurrentTenant(PERSONAL_TENANT_KEY);
+    try {
+      final var response = service.countPublicVenues(USER_ID);
+
+      assertThat(response.total()).isEqualTo(3L);
+    } finally {
+      TenantContext.clear();
+    }
+    verify(venueMapper, never()).countAll();
+  }
+
+  @Test
   @DisplayName("getPublicVenue scopes to the caller in a personal workspace")
   void getPublicVenueScopesToCallerInPersonalWorkspace() {
     final UUID id = UUID.randomUUID();

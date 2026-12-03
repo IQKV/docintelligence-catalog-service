@@ -113,6 +113,30 @@ public class VenueRestResource {
     return ResponseEntity.ok(venueService.searchPublicVenues(search, city, sortBy, sortDir, limit, offset, userId));
   }
 
+  @GetMapping("/count")
+  @PreAuthorize("hasAnyAuthority('MEMBER', 'TENANT_OWNER', 'ADMIN')")
+  @Operation(
+      summary = "Count tenant venues",
+      description = "Returns the number of venues visible to the caller using a database-level "
+                    + "COUNT query — no rows are loaded into memory. In a personal workspace the "
+                    + "total covers the caller's own venues plus the ones shared with them; in an "
+                    + "organization workspace it covers every venue in the schema.")
+  @Parameter(name = "X-Tenant-ID", in = ParameterIn.HEADER, required = false,
+             description = "8-char alphanumeric tenant key. "
+                           + "Can be omitted when the JWT carries a tenant_id claim.")
+  @ApiResponses({
+      @ApiResponse(responseCode = "200", description = "Venue count for the caller",
+                   content = @Content(schema = @Schema(implementation = VenueDtos.VenueCountResponse.class))),
+      @ApiResponse(responseCode = "400", description = "Tenant ID could not be resolved", content = @Content),
+      @ApiResponse(responseCode = "401", description = "Missing or invalid JWT", content = @Content),
+      @ApiResponse(responseCode = "403", description = "Access denied — MEMBER, TENANT_OWNER or ADMIN authority required", content = @Content)
+  })
+  public ResponseEntity<VenueDtos.VenueCountResponse> count(
+      @AuthenticationPrincipal final Jwt jwt) {
+    final UUID userId = UUID.fromString(jwt.getClaimAsString(JwtClaimNames.USER_ID));
+    return ResponseEntity.ok(venueService.countPublicVenues(userId));
+  }
+
   @GetMapping("/{id}")
   @PreAuthorize("hasAnyAuthority('MEMBER', 'TENANT_OWNER', 'ADMIN')")
   @Operation(

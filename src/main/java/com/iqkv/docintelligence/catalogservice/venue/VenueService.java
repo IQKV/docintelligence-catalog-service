@@ -56,6 +56,13 @@ public interface VenueService {
                                                  int limit, int offset, UUID userId);
 
   /**
+   * Counts the venues visible to the calling user without loading any rows. In a personal
+   * workspace the total covers the caller's own venues plus the ones shared with them; in an
+   * organization workspace it covers every venue in the active schema.
+   */
+  VenueDtos.VenueCountResponse countPublicVenues(UUID userId);
+
+  /**
    * Returns one tenant venue. In a personal workspace the caller must own the venue or hold a
    * share grant on it.
    */

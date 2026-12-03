@@ -82,6 +82,14 @@ public final class VenueDtos {
   }
 
   /**
+   * Number of venues visible to the caller in the active tenant workspace, computed by a
+   * {@code COUNT(*)} query. In a personal workspace this is the caller's own venues plus the
+   * ones shared with them; in an organization workspace it is every venue in the schema.
+   */
+  public record VenueCountResponse(long total) {
+  }
+
+  /**
    * Write payload for both {@code POST /} (create) and {@code PUT /{id}} (full replace).
    *
    * <p>{@code metadata} and {@code confidence} are optional: a create falls back to the canonical

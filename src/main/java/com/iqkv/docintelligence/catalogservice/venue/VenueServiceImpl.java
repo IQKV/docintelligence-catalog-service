@@ -221,6 +221,16 @@ public class VenueServiceImpl implements VenueService {
   }
 
   @Override
+  @Transactional(readOnly = true)
+  public VenueDtos.VenueCountResponse countPublicVenues(final UUID userId) {
+    // Same personal-vs-org scoping as searchPublicVenues, without loading any rows.
+    final long total = TenantKeys.isPersonalWorkspace()
+        ? venueMapper.countPersonal(userId)
+        : venueMapper.countAll();
+    return new VenueDtos.VenueCountResponse(total);
+  }
+
+  @Override
   public VenueDtos.VenueSemanticSearchResponse semanticSearch(final String query,
                                                               final String city,
                                                               final int limit) {

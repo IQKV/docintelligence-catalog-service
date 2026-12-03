@@ -99,6 +99,21 @@ class VenueRestResourceSecurityTest {
   }
 
   @Test
+  @DisplayName("Tenant venue count rejects an anonymous caller once the tenant is resolved")
+  void tenantCountRejectsAnonymous() throws Exception {
+    mockMvc.perform(get(TENANT_PATH + "/count").header(TENANT_HEADER, TENANT_KEY))
+        .andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  @DisplayName("Tenant venue count rejects an authenticated caller without MEMBER authority")
+  @WithMockUser(authorities = "PLATFORM_ADMIN")
+  void tenantCountRejectsMissingMemberAuthority() throws Exception {
+    mockMvc.perform(get(TENANT_PATH + "/count").header(TENANT_HEADER, TENANT_KEY))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
   @DisplayName("Tenant venue semantic search rejects an anonymous caller")
   void tenantSemanticSearchRejectsAnonymous() throws Exception {
     mockMvc.perform(get(TENANT_PATH + "/search/semantic?q=hotel").header(TENANT_HEADER, TENANT_KEY))
