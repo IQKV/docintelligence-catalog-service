@@ -21,6 +21,7 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 import com.iqkv.docintelligence.catalogservice.infrastructure.config.ObjectStorageConfigurationProperties;
+import com.iqkv.docintelligence.catalogservice.infrastructure.messaging.CatalogUsageReporter;
 import com.iqkv.docintelligence.catalogservice.shared.exception.InvalidUploadRequestException;
 import com.iqkv.docintelligence.catalogservice.venue.dto.VenueAssetDtoMapper;
 import com.iqkv.docintelligence.catalogservice.venue.dto.VenueAssetDtos;
@@ -39,6 +40,7 @@ import io.minio.StatObjectArgs;
 import io.minio.StatObjectResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -82,6 +84,7 @@ public class VenueAssetServiceImpl implements VenueAssetService {
   private final MinioClient presigningMinioClient;
   private final ObjectStorageConfigurationProperties storageProps;
   private final ApplicationEventPublisher eventPublisher;
+  private final ObjectProvider<CatalogUsageReporter> usageReporter;
 
   public VenueAssetServiceImpl(final VenueMapper venueMapper,
                                final VenueAssetMapper assetMapper,
@@ -89,7 +92,8 @@ public class VenueAssetServiceImpl implements VenueAssetService {
                                final MinioClient minioClient,
                                @Qualifier("presigningMinioClient") final MinioClient presigningMinioClient,
                                final ObjectStorageConfigurationProperties storageProps,
-                               final ApplicationEventPublisher eventPublisher) {
+                               final ApplicationEventPublisher eventPublisher,
+                               final ObjectProvider<CatalogUsageReporter> usageReporter) {
     this.venueMapper = venueMapper;
     this.assetMapper = assetMapper;
     this.masterVenueAssetMapper = masterVenueAssetMapper;
@@ -97,6 +101,7 @@ public class VenueAssetServiceImpl implements VenueAssetService {
     this.presigningMinioClient = presigningMinioClient;
     this.storageProps = storageProps;
     this.eventPublisher = eventPublisher;
+    this.usageReporter = usageReporter;
   }
 
   @Override
@@ -155,6 +160,7 @@ public class VenueAssetServiceImpl implements VenueAssetService {
     asset.setUploadedBy(uploadedBy);
     asset.setStatus(VenueAsset.STATUS_UPLOADED);
     assetMapper.insert(asset);
+    reportUsageDelta(tenantKey, 1L, stat.size());
 
     // Re-read so created_at / updated_at reflect the database-computed values.
     final VenueAsset saved = assetMapper.findById(assetId)
@@ -300,6 +306,8 @@ public class VenueAssetServiceImpl implements VenueAssetService {
         .orElseThrow(() -> new VenueAssetNotFoundException(assetId));
     removeObject(asset.getS3Key());
     assetMapper.deleteById(assetId);
+    final long sizeBytes = asset.getSizeBytes() == null ? 0L : asset.getSizeBytes();
+    reportUsageDelta(TenantContext.getCurrentTenant(), -1L, -sizeBytes);
     log.info("Venue asset deleted: assetId={}, venueId={}, s3Key={}", assetId, venueId, asset.getS3Key());
   }
 
@@ -404,5 +412,18 @@ public class VenueAssetServiceImpl implements VenueAssetService {
       // Log and continue — the row is deleted regardless; storage can be garbage-collected later.
       log.warn("Failed to remove object from storage during asset delete: key={}", objectKey, e);
     }
+  }
+
+  /**
+   * Best-effort metering: emits the object-count and storage-bytes deltas for the tenant. Skipped
+   * when messaging is disabled (no reporter bean); any drift is repaired by the snapshot pass.
+   */
+  private void reportUsageDelta(final String tenantKey, final long objectDelta, final long byteDelta) {
+    final CatalogUsageReporter reporter = usageReporter.getIfAvailable();
+    if (reporter == null) {
+      return;
+    }
+    reporter.reportObjectDelta(tenantKey, objectDelta);
+    reporter.reportStorageBytesDelta(tenantKey, byteDelta);
   }
 }

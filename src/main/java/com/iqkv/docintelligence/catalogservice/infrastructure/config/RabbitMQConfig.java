@@ -50,6 +50,8 @@ public class RabbitMQConfig {
   public static final String ROUTING_TENANT_UPDATED = "tenant.updated";
   /** Published when a venue asset upload is confirmed; consumed by the processing worker. */
   public static final String ROUTING_VENUE_ASSET_UPLOADED = "venue.asset.uploaded";
+  /** Published when this service reports a usage delta; consumed by billing's usage ledger. */
+  public static final String ROUTING_USAGE_REPORTED = "usage.reported";
 
   private static final long TTL_24H_MS = 86_400_000L;
 

@@ -95,6 +95,9 @@ public class SecurityConfig {
             // Public ping — no authentication or tenant context required.
             // TenantExtractionFilter skips this exact path (see shouldNotFilter).
             .requestMatchers("/api/v1/catalog/ping").permitAll()
+            // Internal usage-snapshot provider — pulled by billing without a token, mirroring
+            // the IAM endpoint. Internal-network only; TenantExtractionFilter skips it.
+            .requestMatchers("/api/v1/catalog/internal/**").permitAll()
             // Platform-admin endpoints — cross-tenant oversight, PLATFORM_ADMIN only.
             // TenantExtractionFilter skips these paths (see shouldNotFilter).
             .requestMatchers("/api/v1/catalog/admin/**").hasAuthority("PLATFORM_ADMIN")

@@ -20,8 +20,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
@@ -30,6 +32,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import com.iqkv.docintelligence.catalogservice.infrastructure.config.ObjectStorageConfigurationProperties;
+import com.iqkv.docintelligence.catalogservice.infrastructure.messaging.CatalogUsageReporter;
 import com.iqkv.docintelligence.catalogservice.shared.exception.InvalidUploadRequestException;
 import com.iqkv.docintelligence.catalogservice.venue.dto.VenueAssetDtos;
 import com.iqkv.docintelligence.venue.MasterVenueAsset;
@@ -51,6 +54,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
 
 @ExtendWith(MockitoExtension.class)
@@ -74,6 +78,10 @@ class VenueAssetServiceImplTest {
   private MinioClient presigningMinioClient;
   @Mock
   private ApplicationEventPublisher eventPublisher;
+  @Mock
+  private CatalogUsageReporter usageReporter;
+  @Mock
+  private ObjectProvider<CatalogUsageReporter> usageReporterProvider;
 
   private VenueAssetServiceImpl service;
 
@@ -85,7 +93,9 @@ class VenueAssetServiceImplTest {
         new ObjectStorageConfigurationProperties.Upload(MAX_SIZE, 60, List.of(ALLOWED_TYPE)));
     service = new VenueAssetServiceImpl(
         venueMapper, assetMapper, masterVenueAssetMapper, minioClient, presigningMinioClient,
-        props, eventPublisher);
+        props, eventPublisher, usageReporterProvider);
+    // Messaging may be disabled (no reporter bean); only the metering tests exercise this.
+    lenient().when(usageReporterProvider.getIfAvailable()).thenReturn(usageReporter);
   }
 
   @AfterEach
@@ -505,5 +515,52 @@ class VenueAssetServiceImplTest {
     service.deleteAsset(VENUE_ID, assetId);
 
     verify(assetMapper).deleteById(assetId);
+  }
+
+  @Test
+  @DisplayName("confirm reports a +1 object and +size bytes usage delta for the tenant")
+  void confirmReportsUsageDelta() throws Exception {
+    stubVenue();
+    final UUID assetId = UUID.randomUUID();
+    final String objectKey = "docintelligence/tenant/" + TENANT_KEY + "/venues/" + VENUE_ID
+        + "/assets/" + assetId + "/asset.pdf";
+    final StatObjectResponse stat = org.mockito.Mockito.mock(StatObjectResponse.class);
+    when(stat.size()).thenReturn(2048L);
+    when(stat.contentType()).thenReturn(ALLOWED_TYPE);
+    when(minioClient.statObject(any(StatObjectArgs.class))).thenReturn(stat);
+    when(assetMapper.findById(assetId)).thenReturn(Optional.of(asset(assetId, VENUE_ID)));
+
+    service.confirmUpload(VENUE_ID, assetId,
+        new VenueAssetDtos.ConfirmAssetUploadRequest(objectKey, "asset.pdf", "PHOTO", null, 0, null),
+        UUID.randomUUID());
+
+    verify(usageReporter).reportObjectDelta(TENANT_KEY, 1L);
+    verify(usageReporter).reportStorageBytesDelta(TENANT_KEY, 2048L);
+  }
+
+  @Test
+  @DisplayName("delete reports a -1 object and -size bytes usage delta for the tenant")
+  void deleteReportsUsageDelta() throws Exception {
+    stubVenue();
+    final UUID assetId = UUID.randomUUID();
+    when(assetMapper.findById(assetId)).thenReturn(Optional.of(asset(assetId, VENUE_ID)));
+
+    service.deleteAsset(VENUE_ID, assetId);
+
+    verify(usageReporter).reportObjectDelta(TENANT_KEY, -1L);
+    verify(usageReporter).reportStorageBytesDelta(TENANT_KEY, -2048L);
+  }
+
+  @Test
+  @DisplayName("metering is skipped when no usage reporter bean is available")
+  void meteringSkippedWhenReporterAbsent() {
+    when(usageReporterProvider.getIfAvailable()).thenReturn(null);
+    stubVenue();
+    final UUID assetId = UUID.randomUUID();
+    when(assetMapper.findById(assetId)).thenReturn(Optional.of(asset(assetId, VENUE_ID)));
+
+    service.deleteAsset(VENUE_ID, assetId);
+
+    verifyNoInteractions(usageReporter);
   }
 }

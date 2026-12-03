@@ -110,6 +110,12 @@
             <artifactId>foundation-entitlement-plan-resolver-mvc</artifactId>
         </dependency>
 
+        <!-- Resource consumption metering (usage reporter + snapshot provider SPI) -->
+        <dependency>
+            <groupId>com.iqkv</groupId>
+            <artifactId>foundation-usage-spi</artifactId>
+        </dependency>
+
         <!-- Shared venue domain model and MyBatis mapper -->
         <dependency>
             <groupId>com.iqkv</groupId>

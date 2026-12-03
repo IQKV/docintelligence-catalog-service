@@ -97,6 +97,9 @@ public class TenantExtractionFilter extends OncePerRequestFilter {
            || path.startsWith("/swagger-ui/")
            // Public ping — no tenant context required.
            || path.equals("/api/v1/catalog/ping")
+           // Internal usage-snapshot provider — billing calls it without a tenant header; the
+           // endpoint scopes the tenant itself from the request body's subjectKey.
+           || path.startsWith("/api/v1/catalog/internal/")
            // Platform-admin paths — cross-tenant by design, no tenant context ever required.
            || path.startsWith("/api/v1/catalog/admin/");
   }
