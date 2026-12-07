@@ -21,8 +21,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.iqkv.docintelligence.venue.VenueAssetMapper;
+import com.iqkv.docintelligence.venue.VenueMapper;
 import com.iqkv.foundation.tenancy.TenantContext;
-import com.iqkv.foundation.usage.spi.MetricKeys;
 import com.iqkv.foundation.usage.spi.MetricUnit;
 import com.iqkv.foundation.usage.spi.SubjectType;
 import com.iqkv.foundation.usage.spi.UsageSnapshot;
@@ -43,13 +43,14 @@ import org.springframework.web.bind.annotation.RestController;
  *
  * <p>Implements the {@link UsageSnapshotProvider} contract: for a tenant subject it returns the
  * authoritative {@code catalog.objects} and {@code catalog.storage.bytes} levels derived from the
- * tenant's {@code venue_assets} table, so gauge drift from missed or mis-applied deltas is
- * corrected. Trusted like an internal endpoint — no authentication is required because it is
- * reachable only on the internal network, mirroring the usage ingest fallback in billing.
+ * tenant's {@code venue_assets} table, and the {@code catalog.venues} level derived from its
+ * {@code venues} table, so gauge drift from missed or mis-applied deltas is corrected. Trusted like
+ * an internal endpoint — no authentication is required because it is reachable only on the internal
+ * network, mirroring the usage ingest fallback in billing.
  *
  * <p>Tenancy here is schema-per-tenant, so the request's {@code subjectKey} is set as the active
  * tenant for the duration of the query — the MyBatis schema interceptor routes {@code venue_assets}
- * to {@code t_{tenantKey}}.
+ * and {@code venues} to {@code t_{tenantKey}}.
  */
 @RestController
 @RequestMapping("/api/v1/catalog")
@@ -57,19 +58,21 @@ import org.springframework.web.bind.annotation.RestController;
 public class UsageSnapshotRestResource implements UsageSnapshotProvider {
 
   private final VenueAssetMapper assetMapper;
+  private final VenueMapper venueMapper;
 
-  public UsageSnapshotRestResource(final VenueAssetMapper assetMapper) {
+  public UsageSnapshotRestResource(final VenueAssetMapper assetMapper, final VenueMapper venueMapper) {
     this.assetMapper = assetMapper;
+    this.venueMapper = venueMapper;
   }
 
   @Override
   @PostMapping(UsageSnapshotProvider.PATH)
   @Operation(
       summary = "Report authoritative usage levels",
-      description = "Returns the tenant's current object count for catalog.objects and stored bytes "
-                    + "for catalog.storage.bytes. A metric this service cannot report is omitted; the "
-                    + "caller leaves omitted metrics untouched. No authentication required — the "
-                    + "endpoint is internal-network only.")
+      description = "Returns the tenant's current object count for catalog.objects, stored bytes "
+                    + "for catalog.storage.bytes, and venue count for catalog.venues. A metric this "
+                    + "service cannot report is omitted; the caller leaves omitted metrics "
+                    + "untouched. No authentication required — the endpoint is internal-network only.")
   @ApiResponses({
       @ApiResponse(responseCode = "200", description = "Levels reported")
   })
@@ -78,24 +81,29 @@ public class UsageSnapshotRestResource implements UsageSnapshotProvider {
       return new UsageSnapshotResponse(List.of());
     }
     final List<String> metrics = request.metrics();
-    final boolean wantObjects = metrics.isEmpty() || metrics.contains(MetricKeys.CATALOG_OBJECTS);
+    final boolean wantObjects = metrics.isEmpty() || metrics.contains(CatalogMetricKeys.CATALOG_OBJECTS);
     final boolean wantBytes =
-        metrics.isEmpty() || metrics.contains(MetricKeys.CATALOG_STORAGE_BYTES);
-    if (!wantObjects && !wantBytes) {
+        metrics.isEmpty() || metrics.contains(CatalogMetricKeys.CATALOG_STORAGE_BYTES);
+    final boolean wantVenues = metrics.isEmpty() || metrics.contains(CatalogMetricKeys.CATALOG_VENUES);
+    if (!wantObjects && !wantBytes && !wantVenues) {
       return new UsageSnapshotResponse(List.of());
     }
 
     TenantContext.setCurrentTenant(request.subjectKey());
     try {
       final Instant observedAt = Instant.now();
-      final List<UsageSnapshot> snapshots = new ArrayList<>(2);
+      final List<UsageSnapshot> snapshots = new ArrayList<>(3);
       if (wantObjects) {
-        snapshots.add(new UsageSnapshot(MetricKeys.CATALOG_OBJECTS, MetricUnit.COUNT,
+        snapshots.add(new UsageSnapshot(CatalogMetricKeys.CATALOG_OBJECTS, MetricUnit.COUNT,
             assetMapper.countAll(), observedAt));
       }
       if (wantBytes) {
-        snapshots.add(new UsageSnapshot(MetricKeys.CATALOG_STORAGE_BYTES, MetricUnit.BYTES,
+        snapshots.add(new UsageSnapshot(CatalogMetricKeys.CATALOG_STORAGE_BYTES, MetricUnit.BYTES,
             assetMapper.sumSizeBytes(), observedAt));
+      }
+      if (wantVenues) {
+        snapshots.add(new UsageSnapshot(CatalogMetricKeys.CATALOG_VENUES, MetricUnit.COUNT,
+            venueMapper.countAll(), observedAt));
       }
       return new UsageSnapshotResponse(snapshots);
     } finally {

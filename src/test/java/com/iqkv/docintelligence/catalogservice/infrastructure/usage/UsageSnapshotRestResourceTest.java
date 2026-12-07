@@ -26,8 +26,8 @@ import static org.mockito.Mockito.when;
 import java.util.List;
 
 import com.iqkv.docintelligence.venue.VenueAssetMapper;
+import com.iqkv.docintelligence.venue.VenueMapper;
 import com.iqkv.foundation.tenancy.TenantContext;
-import com.iqkv.foundation.usage.spi.MetricKeys;
 import com.iqkv.foundation.usage.spi.MetricUnit;
 import com.iqkv.foundation.usage.spi.SubjectType;
 import com.iqkv.foundation.usage.spi.UsageSnapshot;
@@ -48,12 +48,14 @@ class UsageSnapshotRestResourceTest {
 
   @Mock
   private VenueAssetMapper assetMapper;
+  @Mock
+  private VenueMapper venueMapper;
 
   private UsageSnapshotRestResource resource;
 
   @BeforeEach
   void setUp() {
-    resource = new UsageSnapshotRestResource(assetMapper);
+    resource = new UsageSnapshotRestResource(assetMapper, venueMapper);
   }
 
   @AfterEach
@@ -69,24 +71,28 @@ class UsageSnapshotRestResourceTest {
   }
 
   @Test
-  @DisplayName("Should report object count and stored bytes when no metric filter is given")
+  @DisplayName("Should report object count, stored bytes and venue count when no metric filter is given")
   void shouldReportBothMetricsWhenNoFilter() {
     // Arrange
     when(assetMapper.countAll()).thenReturn(12L);
     when(assetMapper.sumSizeBytes()).thenReturn(4096L);
+    when(venueMapper.countAll()).thenReturn(5L);
 
     // Act
     final var response = resource.snapshot(
         new UsageSnapshotRequest(SubjectType.TENANT, TENANT_KEY, List.of()));
 
     // Assert
-    assertThat(response.snapshots()).hasSize(2);
-    final var objects = snapshotOf(response.snapshots(), MetricKeys.CATALOG_OBJECTS);
+    assertThat(response.snapshots()).hasSize(3);
+    final var objects = snapshotOf(response.snapshots(), CatalogMetricKeys.CATALOG_OBJECTS);
     assertThat(objects.unit()).isEqualTo(MetricUnit.COUNT);
     assertThat(objects.value()).isEqualTo(12L);
-    final var bytes = snapshotOf(response.snapshots(), MetricKeys.CATALOG_STORAGE_BYTES);
+    final var bytes = snapshotOf(response.snapshots(), CatalogMetricKeys.CATALOG_STORAGE_BYTES);
     assertThat(bytes.unit()).isEqualTo(MetricUnit.BYTES);
     assertThat(bytes.value()).isEqualTo(4096L);
+    final var venues = snapshotOf(response.snapshots(), CatalogMetricKeys.CATALOG_VENUES);
+    assertThat(venues.unit()).isEqualTo(MetricUnit.COUNT);
+    assertThat(venues.value()).isEqualTo(5L);
     // The tenant scoping is confined to the request.
     assertThatThrownBy(TenantContext::getCurrentTenant).isInstanceOf(IllegalStateException.class);
   }
@@ -99,11 +105,11 @@ class UsageSnapshotRestResourceTest {
 
     // Act
     final var response = resource.snapshot(
-        new UsageSnapshotRequest(SubjectType.TENANT, TENANT_KEY, List.of(MetricKeys.CATALOG_OBJECTS)));
+        new UsageSnapshotRequest(SubjectType.TENANT, TENANT_KEY, List.of(CatalogMetricKeys.CATALOG_OBJECTS)));
 
     // Assert
     assertThat(response.snapshots()).hasSize(1);
-    assertThat(response.snapshots().get(0).metric()).isEqualTo(MetricKeys.CATALOG_OBJECTS);
+    assertThat(response.snapshots().get(0).metric()).isEqualTo(CatalogMetricKeys.CATALOG_OBJECTS);
     assertThat(response.snapshots().get(0).value()).isEqualTo(5L);
     verify(assetMapper).countAll();
     verify(assetMapper, never()).sumSizeBytes();
@@ -114,7 +120,7 @@ class UsageSnapshotRestResourceTest {
   void shouldOmitWhenUnrelatedMetricRequested() {
     // Act
     final var response = resource.snapshot(
-        new UsageSnapshotRequest(SubjectType.TENANT, TENANT_KEY, List.of(MetricKeys.PLATFORM_MEMBERS)));
+        new UsageSnapshotRequest(SubjectType.TENANT, TENANT_KEY, List.of("platform.members")));
 
     // Assert
     assertThat(response.snapshots()).isEmpty();

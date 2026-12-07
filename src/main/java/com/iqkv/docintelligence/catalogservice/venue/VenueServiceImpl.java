@@ -20,6 +20,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
+import com.iqkv.docintelligence.catalogservice.infrastructure.messaging.CatalogUsageReporter;
 import com.iqkv.docintelligence.catalogservice.infrastructure.security.TenantKeys;
 import com.iqkv.docintelligence.catalogservice.venue.dto.VenueDtoMapper;
 import com.iqkv.docintelligence.catalogservice.venue.dto.VenueDtos;
@@ -27,8 +28,10 @@ import com.iqkv.docintelligence.venue.Venue;
 import com.iqkv.docintelligence.venue.VenueMapper;
 import com.iqkv.docintelligence.venue.VenueShare;
 import com.iqkv.docintelligence.venue.VenueShareMapper;
+import com.iqkv.foundation.tenancy.TenantContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -60,17 +63,20 @@ public class VenueServiceImpl implements VenueService {
   private final VenueAssetService venueAssetService;
   private final VenueEmbeddingService embeddingService;
   private final VenueSemanticSearchService semanticSearchService;
+  private final ObjectProvider<CatalogUsageReporter> usageReporter;
 
   public VenueServiceImpl(final VenueMapper venueMapper,
                            final VenueShareMapper venueShareMapper,
                            final VenueAssetService venueAssetService,
                            final VenueEmbeddingService embeddingService,
-                           final VenueSemanticSearchService semanticSearchService) {
+                           final VenueSemanticSearchService semanticSearchService,
+                           final ObjectProvider<CatalogUsageReporter> usageReporter) {
     this.venueMapper = venueMapper;
     this.venueShareMapper = venueShareMapper;
     this.venueAssetService = venueAssetService;
     this.embeddingService = embeddingService;
     this.semanticSearchService = semanticSearchService;
+    this.usageReporter = usageReporter;
   }
 
   @Override
@@ -95,6 +101,7 @@ public class VenueServiceImpl implements VenueService {
     final Venue venue = VenueDtoMapper.toEntity(request);
     venueMapper.insert(venue);
     embeddingService.embed(venue);
+    reportVenueDelta(1L);
     // Re-read so created_at / updated_at reflect the database-computed values.
     return VenueDtoMapper.toResponse(requireVenue(venue.getId()));
   }
@@ -121,6 +128,7 @@ public class VenueServiceImpl implements VenueService {
   public void deleteVenue(final UUID id) {
     requireVenue(id);
     venueMapper.deleteById(id);
+    reportVenueDelta(-1L);
   }
 
   @Override
@@ -151,6 +159,7 @@ public class VenueServiceImpl implements VenueService {
     venue.setSource("tenant");
     venueMapper.insert(venue);
     embeddingService.embed(venue);
+    reportVenueDelta(1L);
     return toPublicResponse(requireVenue(venue.getId()));
   }
 
@@ -191,6 +200,7 @@ public class VenueServiceImpl implements VenueService {
     final Venue venue = requireVenue(id);
     requireOwnerOrAdmin(venue, requestingUserId);
     venueMapper.deleteById(id);
+    reportVenueDelta(-1L);
   }
 
   @Override
@@ -200,6 +210,9 @@ public class VenueServiceImpl implements VenueService {
       venueMapper.findById(id).ifPresent(v -> requireOwnerOrAdmin(v, requestingUserId));
     }
     ids.forEach(venueMapper::deleteById);
+    if (!ids.isEmpty()) {
+      reportVenueDelta(-ids.size());
+    }
   }
 
   @Override
@@ -363,6 +376,18 @@ public class VenueServiceImpl implements VenueService {
    */
   private VenueDtos.VenueSummaryView toSummaryView(final Venue venue) {
     return VenueDtoMapper.toSummaryView(venue, venueAssetService.resolvePrimaryPhotoUrl(venue.getId()));
+  }
+
+  /**
+   * Best-effort metering: emits the venue-count delta for the active tenant. Skipped when messaging
+   * is disabled (no reporter bean); any drift is repaired by the snapshot pass.
+   */
+  private void reportVenueDelta(final long delta) {
+    final CatalogUsageReporter reporter = usageReporter.getIfAvailable();
+    if (reporter == null) {
+      return;
+    }
+    reporter.reportVenueDelta(TenantContext.getCurrentTenant(), delta);
   }
 
   /**

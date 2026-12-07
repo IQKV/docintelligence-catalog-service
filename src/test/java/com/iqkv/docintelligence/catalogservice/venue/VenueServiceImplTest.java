@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.iqkv.docintelligence.catalogservice.infrastructure.messaging.CatalogUsageReporter;
 import com.iqkv.docintelligence.catalogservice.venue.dto.VenueDtos;
 import com.iqkv.docintelligence.venue.Venue;
 import com.iqkv.docintelligence.venue.VenueMapper;
@@ -41,6 +42,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.security.access.AccessDeniedException;
 
 @ExtendWith(MockitoExtension.class)
@@ -62,12 +64,15 @@ class VenueServiceImplTest {
   private VenueEmbeddingService embeddingService;
   @Mock
   private VenueSemanticSearchService semanticSearchService;
+  @Mock
+  private ObjectProvider<CatalogUsageReporter> usageReporter;
 
   private VenueServiceImpl service;
 
   @BeforeEach
   void setUp() {
-    service = new VenueServiceImpl(venueMapper, venueShareMapper, venueAssetService, embeddingService, semanticSearchService);
+    service = new VenueServiceImpl(venueMapper, venueShareMapper, venueAssetService, embeddingService,
+        semanticSearchService, usageReporter);
   }
 
   @Test

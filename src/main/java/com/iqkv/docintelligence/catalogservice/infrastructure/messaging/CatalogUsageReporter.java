@@ -21,7 +21,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import com.iqkv.docintelligence.catalogservice.infrastructure.config.RabbitMQConfig;
-import com.iqkv.foundation.usage.spi.MetricKeys;
+import com.iqkv.docintelligence.catalogservice.infrastructure.usage.CatalogMetricKeys;
 import com.iqkv.foundation.usage.spi.MetricUnit;
 import com.iqkv.foundation.usage.spi.SubjectType;
 import com.iqkv.foundation.usage.spi.UsageEventKind;
@@ -77,7 +77,7 @@ public class CatalogUsageReporter implements UsageReporter {
    * @param delta     the signed change in asset count
    */
   public void reportObjectDelta(final String tenantKey, final long delta) {
-    reportDelta(tenantKey, MetricKeys.CATALOG_OBJECTS, MetricUnit.COUNT, delta);
+    reportDelta(tenantKey, CatalogMetricKeys.CATALOG_OBJECTS, MetricUnit.COUNT, delta);
   }
 
   /**
@@ -88,7 +88,18 @@ public class CatalogUsageReporter implements UsageReporter {
    * @param delta     the signed change in stored bytes
    */
   public void reportStorageBytesDelta(final String tenantKey, final long delta) {
-    reportDelta(tenantKey, MetricKeys.CATALOG_STORAGE_BYTES, MetricUnit.BYTES, delta);
+    reportDelta(tenantKey, CatalogMetricKeys.CATALOG_STORAGE_BYTES, MetricUnit.BYTES, delta);
+  }
+
+  /**
+   * Reports a change in a tenant's venue count; positive when a venue is added, negative when one
+   * is removed.
+   *
+   * @param tenantKey the tenant whose {@code catalog.venues} level changed
+   * @param delta     the signed change in venue count
+   */
+  public void reportVenueDelta(final String tenantKey, final long delta) {
+    reportDelta(tenantKey, CatalogMetricKeys.CATALOG_VENUES, MetricUnit.COUNT, delta);
   }
 
   private void reportDelta(final String tenantKey, final String metric, final MetricUnit unit, final long delta) {
