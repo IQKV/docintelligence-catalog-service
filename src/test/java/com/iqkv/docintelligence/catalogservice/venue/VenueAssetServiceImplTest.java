@@ -37,6 +37,7 @@ import com.iqkv.docintelligence.catalogservice.infrastructure.config.ObjectStora
 import com.iqkv.docintelligence.catalogservice.infrastructure.messaging.CatalogUsageReporter;
 import com.iqkv.docintelligence.catalogservice.infrastructure.usage.CatalogMetricKeys;
 import com.iqkv.docintelligence.catalogservice.shared.exception.InvalidUploadRequestException;
+import com.iqkv.docintelligence.catalogservice.shared.exception.ObjectStorageUnavailableException;
 import com.iqkv.docintelligence.catalogservice.venue.dto.VenueAssetDtos;
 import com.iqkv.docintelligence.venue.MasterVenueAsset;
 import com.iqkv.docintelligence.venue.MasterVenueAssetMapper;
@@ -51,6 +52,7 @@ import io.minio.GetPresignedObjectUrlArgs;
 import io.minio.MinioClient;
 import io.minio.StatObjectArgs;
 import io.minio.StatObjectResponse;
+import io.minio.errors.InvalidResponseException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -596,5 +598,31 @@ class VenueAssetServiceImplTest {
     service.deleteAsset(VENUE_ID, assetId);
 
     verifyNoInteractions(usageReporter);
+  }
+
+  @Test
+  @DisplayName("Should throw ObjectStorageUnavailableException on InvalidResponseException during PUT presign")
+  void shouldThrowStorageUnavailableOnInvalidResponseDuringInitiate() throws Exception {
+    stubVenue();
+    when(presigningMinioClient.getPresignedObjectUrl(any(GetPresignedObjectUrlArgs.class)))
+        .thenThrow(new InvalidResponseException(200, "text/xml", "unexpected", "key"));
+
+    assertThatThrownBy(() -> service.initiateUpload(VENUE_ID,
+        new VenueAssetDtos.InitiateAssetUploadRequest("test.pdf", ALLOWED_TYPE, 1024L),
+        UUID.randomUUID()))
+        .isInstanceOf(ObjectStorageUnavailableException.class);
+  }
+
+  @Test
+  @DisplayName("Should throw ObjectStorageUnavailableException on unexpected exception during PUT presign")
+  void shouldThrowStorageUnavailableOnRuntimeExceptionDuringInitiate() throws Exception {
+    stubVenue();
+    when(presigningMinioClient.getPresignedObjectUrl(any(GetPresignedObjectUrlArgs.class)))
+        .thenThrow(new RuntimeException("connection refused"));
+
+    assertThatThrownBy(() -> service.initiateUpload(VENUE_ID,
+        new VenueAssetDtos.InitiateAssetUploadRequest("test.pdf", ALLOWED_TYPE, 1024L),
+        UUID.randomUUID()))
+        .isInstanceOf(ObjectStorageUnavailableException.class);
   }
 }

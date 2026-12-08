@@ -24,6 +24,8 @@ import com.iqkv.docintelligence.catalogservice.infrastructure.config.ObjectStora
 import com.iqkv.docintelligence.catalogservice.infrastructure.messaging.CatalogUsageReporter;
 import com.iqkv.docintelligence.catalogservice.infrastructure.usage.CatalogMetricKeys;
 import com.iqkv.docintelligence.catalogservice.shared.exception.InvalidUploadRequestException;
+import com.iqkv.docintelligence.catalogservice.shared.exception.ObjectStorageUnavailableException;
+import io.minio.errors.InvalidResponseException;
 import com.iqkv.docintelligence.catalogservice.venue.dto.VenueAssetDtoMapper;
 import com.iqkv.docintelligence.catalogservice.venue.dto.VenueAssetDtos;
 import com.iqkv.docintelligence.venue.MasterVenueAsset;
@@ -366,9 +368,12 @@ public class VenueAssetServiceImpl implements VenueAssetService {
               .object(objectKey)
               .expiry(storageProps.upload().presignedUrlExpirationMinutes(), TimeUnit.MINUTES)
               .build());
+    } catch (final InvalidResponseException e) {
+      log.error("Object storage returned an invalid response generating presigned PUT URL: objectKey={}", objectKey, e);
+      throw new ObjectStorageUnavailableException("Object storage service is unavailable", e);
     } catch (final Exception e) {
-      log.error("Failed to generate presigned URL for objectKey={}", objectKey, e);
-      throw new RuntimeException("Failed to generate presigned URL", e);
+      log.error("Failed to generate presigned PUT URL for objectKey={}", objectKey, e);
+      throw new ObjectStorageUnavailableException("Object storage service is unavailable", e);
     }
   }
 
@@ -381,9 +386,12 @@ public class VenueAssetServiceImpl implements VenueAssetService {
               .object(objectKey)
               .expiry(storageProps.upload().presignedUrlExpirationMinutes(), TimeUnit.MINUTES)
               .build());
+    } catch (final InvalidResponseException e) {
+      log.error("Object storage returned an invalid response generating presigned GET URL: objectKey={}", objectKey, e);
+      throw new ObjectStorageUnavailableException("Object storage service is unavailable", e);
     } catch (final Exception e) {
       log.error("Failed to generate presigned GET URL for objectKey={}", objectKey, e);
-      throw new RuntimeException("Failed to generate presigned GET URL", e);
+      throw new ObjectStorageUnavailableException("Object storage service is unavailable", e);
     }
   }
 

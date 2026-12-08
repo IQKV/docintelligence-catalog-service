@@ -23,6 +23,7 @@ import java.util.UUID;
 
 import com.iqkv.docintelligence.catalogservice.shared.exception.BadRequestException;
 import com.iqkv.docintelligence.catalogservice.shared.exception.InvalidUploadRequestException;
+import com.iqkv.docintelligence.catalogservice.shared.exception.ObjectStorageUnavailableException;
 import com.iqkv.docintelligence.catalogservice.shared.exception.ResourceNotFoundException;
 import com.iqkv.foundation.entitlement.plan.BillingServiceException;
 import com.iqkv.foundation.entitlement.plan.PlanFeatureNotAvailableException;
@@ -199,6 +200,15 @@ public class GlobalExceptionHandler {
     final ProblemDetail pd = problem("about:blank", "Bad Request", 400,
         ex.getMessage(), request);
     return ResponseEntity.badRequest().body(pd);
+  }
+
+  @ExceptionHandler(ObjectStorageUnavailableException.class)
+  public ResponseEntity<ProblemDetail> handleObjectStorageUnavailable(final ObjectStorageUnavailableException ex,
+                                                                      final HttpServletRequest request) {
+    log.error("Object storage service error: {}", ex.getMessage(), ex);
+    final ProblemDetail pd = problem("about:blank", "Service Unavailable", 503,
+        "Object storage service unavailable", request);
+    return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(pd);
   }
 
   @ExceptionHandler(ResourceNotFoundException.class)
