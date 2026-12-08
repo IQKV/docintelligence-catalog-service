@@ -219,7 +219,9 @@ public class VenueRestResource {
       @AuthenticationPrincipal final Jwt jwt,
       @Valid @RequestBody final VenueDtos.VenuePublicWriteRequest request) {
     final UUID userId = UUID.fromString(jwt.getClaimAsString(JwtClaimNames.USER_ID));
-    return ResponseEntity.status(HttpStatus.CREATED).body(venueService.createPublicVenue(request, userId));
+    final String planCode = jwt.getClaimAsString(JwtClaimNames.PLAN_CODE);
+    return ResponseEntity.status(HttpStatus.CREATED)
+        .body(venueService.createPublicVenue(request, userId, planCode));
   }
 
   @PutMapping("/{id}")

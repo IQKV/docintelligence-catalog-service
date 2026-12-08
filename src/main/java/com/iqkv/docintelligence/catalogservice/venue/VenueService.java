@@ -68,7 +68,13 @@ public interface VenueService {
    */
   VenueDtos.VenuePublicResponse getPublicVenue(UUID id, UUID userId);
 
-  VenueDtos.VenuePublicResponse createPublicVenue(VenueDtos.VenuePublicWriteRequest request, UUID createdBy);
+  /**
+   * Creates a tenant venue, enforcing the caller's plan quota for the venue metric
+   * ({@code catalog.venues}). {@code planCode} is the JWT {@code plan_code} claim, or {@code null}
+   * when the caller has no active subscription (treated as unlimited).
+   */
+  VenueDtos.VenuePublicResponse createPublicVenue(VenueDtos.VenuePublicWriteRequest request,
+                                                  UUID createdBy, String planCode);
 
   VenueDtos.VenuePublicResponse replacePublicVenue(UUID id, VenueDtos.VenuePublicWriteRequest request,
                                                    UUID requestingUserId);

@@ -19,7 +19,9 @@ package com.iqkv.docintelligence.catalogservice.venue;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -31,10 +33,13 @@ import java.util.Optional;
 import java.util.UUID;
 
 import com.iqkv.docintelligence.catalogservice.infrastructure.messaging.CatalogUsageReporter;
+import com.iqkv.docintelligence.catalogservice.infrastructure.usage.CatalogMetricKeys;
 import com.iqkv.docintelligence.catalogservice.venue.dto.VenueDtos;
 import com.iqkv.docintelligence.venue.Venue;
 import com.iqkv.docintelligence.venue.VenueMapper;
 import com.iqkv.docintelligence.venue.VenueShareMapper;
+import com.iqkv.foundation.entitlement.plan.PlanQuotaExceededException;
+import com.iqkv.foundation.entitlement.plan.PlanQuotaGuard;
 import com.iqkv.foundation.tenancy.TenantContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -66,13 +71,15 @@ class VenueServiceImplTest {
   private VenueSemanticSearchService semanticSearchService;
   @Mock
   private ObjectProvider<CatalogUsageReporter> usageReporter;
+  @Mock
+  private PlanQuotaGuard planQuotaGuard;
 
   private VenueServiceImpl service;
 
   @BeforeEach
   void setUp() {
     service = new VenueServiceImpl(venueMapper, venueShareMapper, venueAssetService, embeddingService,
-        semanticSearchService, usageReporter);
+        semanticSearchService, usageReporter, planQuotaGuard);
   }
 
   @Test
@@ -161,6 +168,20 @@ class VenueServiceImplTest {
 
     verify(venueMapper).insert(any(Venue.class));
     assertThat(response.name()).isEqualTo("Grand Hall");
+  }
+
+  @Test
+  @DisplayName("createPublicVenue fails fast when the plan venue quota is exhausted")
+  void createPublicVenueFailsFastWhenQuotaExceeded() {
+    when(venueMapper.countAll()).thenReturn(5L);
+    doThrow(new PlanQuotaExceededException(CatalogMetricKeys.CATALOG_VENUES, 5L, 1L, 5L))
+        .when(planQuotaGuard).require(any(), any(), anyLong(), anyLong());
+
+    assertThatThrownBy(() -> service.createPublicVenue(null, USER_ID, "plus"))
+        .isInstanceOf(PlanQuotaExceededException.class);
+
+    verify(planQuotaGuard).require("plus", CatalogMetricKeys.CATALOG_VENUES, 5L, 1L);
+    verify(venueMapper, never()).insert(any(Venue.class));
   }
 
   @Test

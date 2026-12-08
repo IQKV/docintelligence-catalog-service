@@ -26,6 +26,7 @@ import com.iqkv.docintelligence.catalogservice.shared.exception.InvalidUploadReq
 import com.iqkv.docintelligence.catalogservice.shared.exception.ResourceNotFoundException;
 import com.iqkv.foundation.entitlement.plan.BillingServiceException;
 import com.iqkv.foundation.entitlement.plan.PlanFeatureNotAvailableException;
+import com.iqkv.foundation.entitlement.plan.PlanQuotaExceededException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -109,6 +110,20 @@ public class GlobalExceptionHandler {
         ex.getMessage(), request);
     pd.setProperty("featureCode", ex.getFeatureCode());
     return ResponseEntity.status(HttpStatus.FORBIDDEN).body(pd);
+  }
+
+  @ExceptionHandler(PlanQuotaExceededException.class)
+  public ResponseEntity<ProblemDetail> handlePlanQuotaExceeded(final PlanQuotaExceededException ex,
+                                                               final HttpServletRequest request) {
+    log.warn("Plan quota exceeded: metricKey={}, current={}, requestedDelta={}, limit={}",
+        ex.getMetricKey(), ex.getCurrent(), ex.getRequestedDelta(), ex.getLimit());
+    final ProblemDetail pd = problem("about:blank", "Plan quota exceeded", 402,
+        ex.getMessage(), request);
+    pd.setProperty("metricKey", ex.getMetricKey());
+    pd.setProperty("current", ex.getCurrent());
+    pd.setProperty("requestedDelta", ex.getRequestedDelta());
+    pd.setProperty("limit", ex.getLimit());
+    return ResponseEntity.status(HttpStatus.PAYMENT_REQUIRED).body(pd);
   }
 
   @ExceptionHandler(BillingServiceException.class)

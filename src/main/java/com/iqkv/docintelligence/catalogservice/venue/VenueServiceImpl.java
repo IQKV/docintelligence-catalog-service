@@ -22,12 +22,14 @@ import java.util.UUID;
 
 import com.iqkv.docintelligence.catalogservice.infrastructure.messaging.CatalogUsageReporter;
 import com.iqkv.docintelligence.catalogservice.infrastructure.security.TenantKeys;
+import com.iqkv.docintelligence.catalogservice.infrastructure.usage.CatalogMetricKeys;
 import com.iqkv.docintelligence.catalogservice.venue.dto.VenueDtoMapper;
 import com.iqkv.docintelligence.catalogservice.venue.dto.VenueDtos;
 import com.iqkv.docintelligence.venue.Venue;
 import com.iqkv.docintelligence.venue.VenueMapper;
 import com.iqkv.docintelligence.venue.VenueShare;
 import com.iqkv.docintelligence.venue.VenueShareMapper;
+import com.iqkv.foundation.entitlement.plan.PlanQuotaGuard;
 import com.iqkv.foundation.tenancy.TenantContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -64,19 +66,22 @@ public class VenueServiceImpl implements VenueService {
   private final VenueEmbeddingService embeddingService;
   private final VenueSemanticSearchService semanticSearchService;
   private final ObjectProvider<CatalogUsageReporter> usageReporter;
+  private final PlanQuotaGuard planQuotaGuard;
 
   public VenueServiceImpl(final VenueMapper venueMapper,
                            final VenueShareMapper venueShareMapper,
                            final VenueAssetService venueAssetService,
                            final VenueEmbeddingService embeddingService,
                            final VenueSemanticSearchService semanticSearchService,
-                           final ObjectProvider<CatalogUsageReporter> usageReporter) {
+                           final ObjectProvider<CatalogUsageReporter> usageReporter,
+                           final PlanQuotaGuard planQuotaGuard) {
     this.venueMapper = venueMapper;
     this.venueShareMapper = venueShareMapper;
     this.venueAssetService = venueAssetService;
     this.embeddingService = embeddingService;
     this.semanticSearchService = semanticSearchService;
     this.usageReporter = usageReporter;
+    this.planQuotaGuard = planQuotaGuard;
   }
 
   @Override
@@ -144,10 +149,17 @@ public class VenueServiceImpl implements VenueService {
 
   @Override
   public VenueDtos.VenuePublicResponse createPublicVenue(final VenueDtos.VenuePublicWriteRequest request,
-                                                         final UUID createdBy) {
+                                                         final UUID createdBy,
+                                                         final String planCode) {
     // Personal venues are private by default: sharing — not visibility — is what grants access
     // in a personal workspace, so a client-supplied visibility is ignored there.
     final boolean personalWorkspace = TenantKeys.isPersonalWorkspace();
+    // Fail fast when the tenant is already at its plan's venue cap; personal workspaces meter
+    // per user, organization workspaces meter the whole schema.
+    final long currentVenues = personalWorkspace
+        ? venueMapper.countPersonal(createdBy)
+        : venueMapper.countAll();
+    planQuotaGuard.require(planCode, CatalogMetricKeys.CATALOG_VENUES, currentVenues, 1);
     final Venue venue = VenueDtoMapper.toPublicEntity(request, createdBy,
         personalWorkspace ? Venue.VISIBILITY_PRIVATE : Venue.VISIBILITY_PUBLIC);
     if (personalWorkspace) {
