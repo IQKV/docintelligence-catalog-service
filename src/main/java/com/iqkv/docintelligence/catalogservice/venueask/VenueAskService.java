@@ -34,9 +34,9 @@ public interface VenueAskService {
    * and assets.
    *
    * @throws com.iqkv.docintelligence.catalogservice.venue.VenueNotFoundException when the venue
-   *     does not exist in the active tenant schema
-   * @throws EmptyMessageException        when the question carries no visible text
-   * @throws PromptInjectionException     when the question is rejected by the prompt-injection guard
+   *                                                                              does not exist in the active tenant schema
+   * @throws EmptyMessageException                                                when the question carries no visible text
+   * @throws PromptInjectionException                                             when the question is rejected by the prompt-injection guard
    */
   VenueAskDtos.VenueAskResponse askVenue(UUID venueId, VenueAskDtos.VenueAskRequest request, UUID userId);
 
@@ -45,7 +45,7 @@ public interface VenueAskService {
    * without any model call so the UI can preload and inspect it.
    *
    * @throws com.iqkv.docintelligence.catalogservice.venue.VenueNotFoundException when the venue
-   *     does not exist in the active tenant schema
+   *                                                                              does not exist in the active tenant schema
    */
   VenueAskDtos.VenueContextResponse getVenueContext(UUID venueId, UUID userId);
 

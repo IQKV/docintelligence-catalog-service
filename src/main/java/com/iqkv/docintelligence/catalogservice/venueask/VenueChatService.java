@@ -36,16 +36,18 @@ public interface VenueChatService {
    * session is resumed and must be owned by {@code userId}. The turn is grounded in the single
    * venue named by {@code venueId} when present, and in the whole catalogue otherwise.
    *
-   * @throws EmptyMessageException             when the message carries no visible text
-   * @throws PromptInjectionException          when the message is rejected by the prompt-injection guard
-   * @throws VenueChatSessionNotFoundException when a non-null {@code sessionId} is unknown or owned
-   *     by another user
+   * @throws EmptyMessageException                                                when the message carries no visible text
+   * @throws PromptInjectionException                                             when the message is rejected by the prompt-injection guard
+   * @throws VenueChatSessionNotFoundException                                    when a non-null {@code sessionId} is unknown or owned
+   *                                                                              by another user
    * @throws com.iqkv.docintelligence.catalogservice.venue.VenueNotFoundException when a non-null
-   *     {@code venueId} is unknown in the active tenant schema
+   *                                                                              {@code venueId} is unknown in the active tenant schema
    */
   VenueChatDtos.ChatResponse chat(UUID userId, VenueChatDtos.SendMessageRequest request);
 
-  /** Lists the caller's own chat sessions, most recently updated first. */
+  /**
+   * Lists the caller's own chat sessions, most recently updated first.
+   */
   VenueChatDtos.SessionListResponse getSessions(UUID userId, int limit, int offset);
 
   /**

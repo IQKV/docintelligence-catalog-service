@@ -41,4 +41,5 @@
  * side. The {@code VenueSmartNote} model and {@code VenueSmartNoteMapper} live in the shared
  * artifact.
  */
+
 package com.iqkv.docintelligence.catalogservice.venue;

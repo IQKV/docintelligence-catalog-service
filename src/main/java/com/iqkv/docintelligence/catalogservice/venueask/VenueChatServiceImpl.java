@@ -50,13 +50,19 @@ class VenueChatServiceImpl implements VenueChatService {
 
   private static final int TITLE_MAX_CHARS = 60;
 
-  /** How many catalogue venues are retrieved to ground one chat turn. */
+  /**
+   * How many catalogue venues are retrieved to ground one chat turn.
+   */
   private static final int GROUNDING_VENUES = 10;
 
-  /** How many source chunks of a single venue are retrieved to ground one chat turn. */
+  /**
+   * How many source chunks of a single venue are retrieved to ground one chat turn.
+   */
   private static final int GROUNDING_SOURCES = 6;
 
-  /** Returned when no reply could be produced for a turn. */
+  /**
+   * Returned when no reply could be produced for a turn.
+   */
   static final String UNAVAILABLE_REPLY =
       "I can't answer that from your venue catalogue right now.";
 
@@ -248,7 +254,9 @@ class VenueChatServiceImpl implements VenueChatService {
     return previous.isEmpty() ? question : truncate(question + " " + previous, properties.maxInputChars());
   }
 
-  /** Stores the assistant turn, refreshes the session and builds the response. */
+  /**
+   * Stores the assistant turn, refreshes the session and builds the response.
+   */
   private VenueChatDtos.ChatResponse recordReply(final VenueChatSession session, final String userContent,
                                                  final GroundedReply reply) {
     final Instant now = Instant.now();
@@ -289,7 +297,9 @@ class VenueChatServiceImpl implements VenueChatService {
     return properties.guard() != null && properties.guard().enabled();
   }
 
-  /** One answered turn — the reply text and the source chunks it was grounded in. */
+  /**
+   * One answered turn — the reply text and the source chunks it was grounded in.
+   */
   private record GroundedReply(String text, List<VenueAskDtos.VenueAskSource> sources) {
   }
 }

@@ -184,7 +184,7 @@ class VenueAssetServiceImplTest {
     assertThat(response.presignedUploadUrl()).isEqualTo("http://presigned-url");
     assertThat(response.objectKey()).isEqualTo(
         "docintelligence/tenant/" + TENANT_KEY + "/venues/" + VENUE_ID
-            + "/assets/" + response.assetId() + "/asset.pdf");
+        + "/assets/" + response.assetId() + "/asset.pdf");
     assertThat(response.expiresInMinutes()).isEqualTo(60);
     verify(presigningMinioClient).getPresignedObjectUrl(any(GetPresignedObjectUrlArgs.class));
     verify(assetMapper, never()).insert(any());
@@ -266,7 +266,7 @@ class VenueAssetServiceImplTest {
     stubVenue();
     final UUID assetId = UUID.randomUUID();
     final String objectKey = "docintelligence/tenant/" + TENANT_KEY + "/venues/" + VENUE_ID
-        + "/assets/" + assetId + "/asset.pdf";
+                             + "/assets/" + assetId + "/asset.pdf";
     when(minioClient.statObject(any(StatObjectArgs.class))).thenThrow(new RuntimeException("NoSuchKey"));
     final var request = new VenueAssetDtos.ConfirmAssetUploadRequest(objectKey, "asset.pdf", "PHOTO", null, 0, null);
 
@@ -284,7 +284,7 @@ class VenueAssetServiceImplTest {
     final UUID assetId = UUID.randomUUID();
     final UUID uploadedBy = UUID.randomUUID();
     final String objectKey = "docintelligence/tenant/" + TENANT_KEY + "/venues/" + VENUE_ID
-        + "/assets/" + assetId + "/asset.pdf";
+                             + "/assets/" + assetId + "/asset.pdf";
 
     final StatObjectResponse stat = org.mockito.Mockito.mock(StatObjectResponse.class);
     when(stat.size()).thenReturn(2048L);
@@ -320,7 +320,7 @@ class VenueAssetServiceImplTest {
     stubVenue();
     final UUID assetId = UUID.randomUUID();
     final String objectKey = "docintelligence/tenant/" + TENANT_KEY + "/venues/" + VENUE_ID
-        + "/assets/" + assetId + "/asset.pdf";
+                             + "/assets/" + assetId + "/asset.pdf";
     final StatObjectResponse stat = org.mockito.Mockito.mock(StatObjectResponse.class);
     when(stat.size()).thenReturn(2048L);
     when(stat.contentType()).thenReturn(ALLOWED_TYPE);
@@ -559,7 +559,7 @@ class VenueAssetServiceImplTest {
     stubVenue();
     final UUID assetId = UUID.randomUUID();
     final String objectKey = "docintelligence/tenant/" + TENANT_KEY + "/venues/" + VENUE_ID
-        + "/assets/" + assetId + "/asset.pdf";
+                             + "/assets/" + assetId + "/asset.pdf";
     final StatObjectResponse stat = org.mockito.Mockito.mock(StatObjectResponse.class);
     when(stat.size()).thenReturn(2048L);
     when(stat.contentType()).thenReturn(ALLOWED_TYPE);

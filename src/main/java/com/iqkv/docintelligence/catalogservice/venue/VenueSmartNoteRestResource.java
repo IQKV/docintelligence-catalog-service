@@ -257,10 +257,12 @@ public class VenueSmartNoteRestResource {
     return UUID.fromString(jwt.getClaimAsString(JwtClaimNames.USER_ID));
   }
 
-  /** Tenant owners and admins may edit any note, not just their own. */
+  /**
+   * Tenant owners and admins may edit any note, not just their own.
+   */
   private static boolean canEditAnyNote(final Jwt jwt) {
     final List<String> authorities = jwt.getClaimAsStringList(JwtClaimNames.AUTHORITIES);
     return authorities != null
-        && (authorities.contains("TENANT_OWNER") || authorities.contains("ADMIN"));
+           && (authorities.contains("TENANT_OWNER") || authorities.contains("ADMIN"));
   }
 }

@@ -62,7 +62,7 @@ class VenueEmbeddingServiceTest {
     final Venue venue = new Venue();
     venue.setId(id);
     venue.setName("Grand Hall");
-    when(embeddingModel.embed(anyString())).thenReturn(new float[]{0.1f, 0.2f, 0.3f});
+    when(embeddingModel.embed(anyString())).thenReturn(new float[] {0.1f, 0.2f, 0.3f});
 
     // Act
     final boolean result = service.embed(venue);

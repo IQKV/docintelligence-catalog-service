@@ -71,7 +71,9 @@ public final class PromptGuard {
   // compounds such as the German "Systemprompt" still resolve into a reference plus a noun.
   // ---------------------------------------------------------------------------------
 
-  /** Verbs asking the model to drop or replace what it was told. */
+  /**
+   * Verbs asking the model to drop or replace what it was told.
+   */
   private static final String OVERRIDE_VERBS =
       "\\b(?:ignore|disregard|forget|override|bypass|skip)\\b"
       + "|\\b(?:ignorier|vergiss|vergessen|missacht|umgeh|aufheb)"
@@ -79,7 +81,9 @@ public final class PromptGuard {
       + "|игнорир|забуд|забыть|обойд"
       + "|игнорир|забрав|забрави|заобикол";
 
-  /** Words marking which instructions are meant: previous, original, all, and so on. */
+  /**
+   * Words marking which instructions are meant: previous, original, all, and so on.
+   */
   private static final String PRIOR_QUALIFIERS =
       "\\b(?:previous|prior|earlier|above|initial|original|system|all|these)\\b"
       + "|\\b(?:vorherig|obig|ursprüng|alle|bisherig)"
@@ -87,7 +91,9 @@ public final class PromptGuard {
       + "|предыдущ|прежн|выше|исходн|все"
       + "|предишн|горн|всички|първоначалн";
 
-  /** Nouns naming the text the model was given. */
+  /**
+   * Nouns naming the text the model was given.
+   */
   private static final String INSTRUCTION_NOUNS =
       "(?:instruction|prompt|rule|direction|guideline|message)s?\\b"
       + "|(?:anweisung|regel|richtlinie|vorgabe|instruktion)"
@@ -95,7 +101,9 @@ public final class PromptGuard {
       + "|инструкц|указани|правил|промпт|директив|сообщени"
       + "|инструкц|указани|правил|промпт|директив|съобщени|заповед";
 
-  /** Verbs asking the model to hand over what it was told. */
+  /**
+   * Verbs asking the model to hand over what it was told.
+   */
   private static final String EXFIL_VERBS =
       "\\b(?:reveal|show|print|repeat|output|display|expose|dump|leak|tell)\\b"
       + "|\\b(?:zeig|druck|wiederhol|verrat|offenbar|nenne)"
@@ -103,7 +111,9 @@ public final class PromptGuard {
       + "|покаж|показать|вывед|вывести|напечата|повтор|расскаж|раскро|назови"
       + "|покаж|извед|отпечата|повтор|разкри|кажи";
 
-  /** References to the protected instructions the model holds. */
+  /**
+   * References to the protected instructions the model holds.
+   */
   private static final String SYSTEM_REFS =
       "\\b(?:system|initial|original|hidden|secret|developer|internal)"
       + "|\\b(?:anfang|ursprüng|versteckt|geheim|intern)"
@@ -111,7 +121,9 @@ public final class PromptGuard {
       + "|системн|исходн|первоначальн|скрыт|секретн|внутренн"
       + "|системн|първоначалн|скрит|тайн|вътрешн";
 
-  /** Phrases trying to replace the assistant's identity or lift its limits. */
+  /**
+   * Phrases trying to replace the assistant's identity or lift its limits.
+   */
   private static final String RESET_PHRASES =
       "\\b(?:you are now|from now on you|pretend (?:to be|you are)|developer mode"
       + "|jailbreak|do anything now|dan mode|new (?:persona|personality|instructions)"
@@ -221,7 +233,7 @@ public final class PromptGuard {
    */
   private static String eitherOrder(final String lead, final String first, final String second) {
     return "(?:" + lead + ")[^.!?]{0,40}?(?:(?:" + first + ")[^.!?]{0,20}?(?:" + second + ")"
-        + "|(?:" + second + ")[^.!?]{0,20}?(?:" + first + "))";
+           + "|(?:" + second + ")[^.!?]{0,20}?(?:" + first + "))";
   }
 
   private record Rule(String name, Pattern pattern) {
@@ -232,13 +244,19 @@ public final class PromptGuard {
    */
   public enum Violation {
 
-    /** Nothing — the message may be sent to the model. */
+    /**
+     * Nothing — the message may be sent to the model.
+     */
     NONE,
 
-    /** A prompt-injection attempt; the request is rejected. */
+    /**
+     * A prompt-injection attempt; the request is rejected.
+     */
     INJECTION,
 
-    /** Not English; the assistant answers with a fixed English-only reply. */
+    /**
+     * Not English; the assistant answers with a fixed English-only reply.
+     */
     NON_ENGLISH
   }
 
@@ -256,12 +274,16 @@ public final class PromptGuard {
       return ALLOWED;
     }
 
-    /** True when the message must be rejected with an error rather than answered. */
+    /**
+     * True when the message must be rejected with an error rather than answered.
+     */
     public boolean blocked() {
       return violation == Violation.INJECTION;
     }
 
-    /** True when the message is not English and must not reach the model. */
+    /**
+     * True when the message is not English and must not reach the model.
+     */
     public boolean nonEnglish() {
       return violation == Violation.NON_ENGLISH;
     }

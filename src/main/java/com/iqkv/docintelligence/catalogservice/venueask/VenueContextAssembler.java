@@ -51,7 +51,9 @@ class VenueContextAssembler {
 
   private static final Logger log = LoggerFactory.getLogger(VenueContextAssembler.class);
 
-  /** Cap on the excerpt of one source chunk kept for grounding and citation. */
+  /**
+   * Cap on the excerpt of one source chunk kept for grounding and citation.
+   */
   static final int MAX_SNIPPET_CHARS = 1_200;
 
   /**
@@ -89,7 +91,7 @@ class VenueContextAssembler {
    * The full context bundle of one venue — profile, source text rows and assets.
    *
    * @throws com.iqkv.docintelligence.catalogservice.venue.VenueNotFoundException when the venue
-   *     does not exist in the active tenant schema
+   *                                                                              does not exist in the active tenant schema
    */
   VenueAskDtos.VenueContextResponse assemble(final UUID venueId, final UUID userId) {
     return new VenueAskDtos.VenueContextResponse(
@@ -129,9 +131,9 @@ class VenueContextAssembler {
    * search is unavailable so callers still answer the request.
    */
   VenueDtos.VenuePublicSemanticSearchResponse retrieveVenues(final String question,
-                                                            final String city,
-                                                            final int limit,
-                                                            final UUID userId) {
+                                                             final String city,
+                                                             final int limit,
+                                                             final UUID userId) {
     try {
       return venueService.semanticSearchPublic(question, city, limit, userId);
     } catch (final RuntimeException ex) {
@@ -252,7 +254,9 @@ class VenueContextAssembler {
     return sections;
   }
 
-  /** The distinct question terms a page is scored on — single characters and scaffolding dropped. */
+  /**
+   * The distinct question terms a page is scored on — single characters and scaffolding dropped.
+   */
   private static List<String> terms(final String question) {
     if (question == null || question.isBlank()) {
       return List.of();
@@ -268,7 +272,9 @@ class VenueContextAssembler {
     return terms;
   }
 
-  /** How many of the question's terms the page mentions. */
+  /**
+   * How many of the question's terms the page mentions.
+   */
   private static int score(final String text, final List<String> terms) {
     if (terms.isEmpty() || text.isEmpty()) {
       return 0;

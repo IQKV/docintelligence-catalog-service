@@ -49,7 +49,9 @@ class VenueAskServiceImpl implements VenueAskService {
 
   private static final int MAX_LIST_LIMIT = 50;
 
-  /** Neutral body returned when no grounded answer could be produced. */
+  /**
+   * Neutral body returned when no grounded answer could be produced.
+   */
   static final String NO_ANSWER = "No answer could be grounded in the available venue data.";
 
   private final VenueContextAssembler contextAssembler;

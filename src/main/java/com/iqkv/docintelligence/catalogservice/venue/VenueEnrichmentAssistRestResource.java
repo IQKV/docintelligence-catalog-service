@@ -150,12 +150,12 @@ public class VenueEnrichmentAssistRestResource {
     if (currentMetadata != null && !currentMetadata.isBlank()) {
       try {
         final var doc = JSON_MAPPER.readValue(currentMetadata,
-            new TypeReference<java.util.Map<String, Object>>() {});
+            new TypeReference<java.util.Map<String, Object>>() {
+            });
         if (doc.get("items") instanceof List<?> raw) {
           for (final Object entry : raw) {
             if (entry instanceof java.util.Map<?, ?> m) {
-              @SuppressWarnings("unchecked")
-              final java.util.Map<String, Object> row = (java.util.Map<String, Object>) m;
+              @SuppressWarnings("unchecked") final java.util.Map<String, Object> row = (java.util.Map<String, Object>) m;
               items.add(new java.util.LinkedHashMap<>(row));
             }
           }

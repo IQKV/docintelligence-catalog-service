@@ -37,7 +37,7 @@ public interface VenueSmartNoteService {
    * the REST resource and never trusted from the request body.
    */
   VenueSmartNoteDtos.VenueSmartNoteResponse create(VenueSmartNoteDtos.VenueSmartNoteCreateRequest request,
-                                                    UUID authorId);
+                                                   UUID authorId);
 
   /**
    * Returns one smart note by id.
@@ -65,9 +65,9 @@ public interface VenueSmartNoteService {
    * caller must be the note's author unless {@code canEditAnyNote} is {@code true}
    * (TENANT_OWNER / ADMIN override).
    *
-   * @throws VenueSmartNoteNotFoundException when the row does not exist
+   * @throws VenueSmartNoteNotFoundException                           when the row does not exist
    * @throws org.springframework.security.access.AccessDeniedException when the caller is neither the
-   *     author nor privileged
+   *                                                                   author nor privileged
    */
   VenueSmartNoteDtos.VenueSmartNoteResponse patch(UUID id,
                                                   VenueSmartNoteDtos.VenueSmartNotePatchRequest request,
@@ -88,9 +88,9 @@ public interface VenueSmartNoteService {
    * caller must be the note's author unless {@code canEditAnyNote} is {@code true}
    * (TENANT_OWNER / ADMIN override).
    *
-   * @throws VenueSmartNoteNotFoundException when the row does not exist
+   * @throws VenueSmartNoteNotFoundException                           when the row does not exist
    * @throws org.springframework.security.access.AccessDeniedException when the caller is neither the
-   *     author nor privileged
+   *                                                                   author nor privileged
    */
   VenueSmartNoteDtos.VenueSmartNoteResponse setPinned(UUID id, boolean pinned, UUID actorId,
                                                       boolean canEditAnyNote);
@@ -100,8 +100,8 @@ public interface VenueSmartNoteService {
    *
    * @return the linked asset
    * @throws VenueSmartNoteNotFoundException when the note does not exist
-   * @throws VenueAssetNotFoundException    when the note has no linked asset or the asset row was
-   *     deleted
+   * @throws VenueAssetNotFoundException     when the note has no linked asset or the asset row was
+   *                                         deleted
    */
   VenueAssetDtos.VenueAssetResponse getLinkedAsset(UUID noteId);
 

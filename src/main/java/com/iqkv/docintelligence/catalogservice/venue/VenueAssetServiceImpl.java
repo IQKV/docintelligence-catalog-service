@@ -25,7 +25,6 @@ import com.iqkv.docintelligence.catalogservice.infrastructure.messaging.CatalogU
 import com.iqkv.docintelligence.catalogservice.infrastructure.usage.CatalogMetricKeys;
 import com.iqkv.docintelligence.catalogservice.shared.exception.InvalidUploadRequestException;
 import com.iqkv.docintelligence.catalogservice.shared.exception.ObjectStorageUnavailableException;
-import io.minio.errors.InvalidResponseException;
 import com.iqkv.docintelligence.catalogservice.venue.dto.VenueAssetDtoMapper;
 import com.iqkv.docintelligence.catalogservice.venue.dto.VenueAssetDtos;
 import com.iqkv.docintelligence.venue.MasterVenueAsset;
@@ -42,6 +41,7 @@ import io.minio.MinioClient;
 import io.minio.RemoveObjectArgs;
 import io.minio.StatObjectArgs;
 import io.minio.StatObjectResponse;
+import io.minio.errors.InvalidResponseException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -238,8 +238,8 @@ public class VenueAssetServiceImpl implements VenueAssetService {
    * {@code venueId} points at the owning master venue and there is no uploader.
    */
   private static VenueAssetDtos.VenueAssetPublicResponse toMasterPublicResponse(final MasterVenueAsset asset,
-                                                                               final String sourceUrl,
-                                                                               final UUID masterVenueId) {
+                                                                                final String sourceUrl,
+                                                                                final UUID masterVenueId) {
     return new VenueAssetDtos.VenueAssetPublicResponse(
         asset.getId(),
         masterVenueId,
@@ -348,7 +348,7 @@ public class VenueAssetServiceImpl implements VenueAssetService {
     // A venue-less import has no venue segment — the venue does not exist until the worker derives it.
     final String venueSegment = venueId == null ? "" : "/venues/" + venueId;
     return OBJECT_KEY_PREFIX + tenantKey + venueSegment + OBJECT_KEY_SEGMENT + assetId
-        + "/" + sanitizeFileName(fileName);
+           + "/" + sanitizeFileName(fileName);
   }
 
   /**

@@ -83,9 +83,9 @@ public class MasterVenueSemanticSearchService {
    */
   private static final String CAPACITY_NUMERIC =
       "(SELECT CASE WHEN item->>'value' ~ '^[0-9]+(\\.[0-9]+)?$' "
-          + "THEN (item->>'value')::numeric END "
-          + "FROM jsonb_array_elements(metadata->'items') AS item "
-          + "WHERE item->>'group' = 'capacity' AND item->>'field' = 'max_total' LIMIT 1)";
+      + "THEN (item->>'value')::numeric END "
+      + "FROM jsonb_array_elements(metadata->'items') AS item "
+      + "WHERE item->>'group' = 'capacity' AND item->>'field' = 'max_total' LIMIT 1)";
 
   private final JdbcTemplate jdbcTemplate;
 
@@ -110,7 +110,7 @@ public class MasterVenueSemanticSearchService {
    *              extracts; {@code null} leaves the decision to the planner
    * @param limit maximum number of results to return
    * @return search response with ranked items, a total count of matching venues, and the hard
-   *     filters that were applied
+   * filters that were applied
    */
   public MasterVenueDtos.SemanticSearchResponse search(final String query,
                                                        final String city,
@@ -256,7 +256,9 @@ public class MasterVenueSemanticSearchService {
     return ts != null ? ts.toInstant() : null;
   }
 
-  /** A parameterised SQL fragment and the binders that populate its placeholders, in order. */
+  /**
+   * A parameterised SQL fragment and the binders that populate its placeholders, in order.
+   */
   private record Filter(String sql, List<Binder> binders) {
   }
 

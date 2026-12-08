@@ -28,7 +28,9 @@ public class VenueChatMessage {
   private UUID sessionId;
   private MessageRole role;
   private String content;
-  /** Denormalised JSONB copy of the sources this turn cited; null on user turns. */
+  /**
+   * Denormalised JSONB copy of the sources this turn cited; null on user turns.
+   */
   private String sources;
   private Instant createdAt;
 

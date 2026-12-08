@@ -38,7 +38,7 @@ public final class TenantKeys {
    * schema, where venues from different users must never mix.
    *
    * @return {@code true} when the active tenant is the platform tenant; {@code false} when another
-   *     tenant is active or no tenant context is bound to the thread
+   * tenant is active or no tenant context is bound to the thread
    */
   public static boolean isPersonalWorkspace() {
     try {

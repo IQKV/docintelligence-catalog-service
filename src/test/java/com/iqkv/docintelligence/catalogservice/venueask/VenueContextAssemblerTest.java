@@ -31,10 +31,10 @@ class VenueContextAssemblerTest {
   private static final String PAGED = """
       [page 1]
       Grand Hall — venue brochure
-
+      
       [page 2]
       The hall seats 200 guests for a banquet and 300 standing.
-
+      
       [page 3]
       Parking: two levels of underground parking, 80 spaces.
       """;

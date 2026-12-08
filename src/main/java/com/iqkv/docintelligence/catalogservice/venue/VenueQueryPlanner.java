@@ -69,23 +69,29 @@ class VenueQueryPlanner {
       "Place of worship", "Private members club", "Nightclub", "Historic house or estate",
       "Beach or coastal venue", "Unclassified");
 
-  /** Lowercase-to-canonical lookup so model output is matched regardless of casing. */
+  /**
+   * Lowercase-to-canonical lookup so model output is matched regardless of casing.
+   */
   private static final Map<String, String> VENUE_TYPE_BY_LOWER = VENUE_TYPES.stream()
       .collect(Collectors.toUnmodifiableMap(String::toLowerCase, Function.identity()));
 
-  /** Canonical catering policies; anything else the model returns is discarded. */
+  /**
+   * Canonical catering policies; anything else the model returns is discarded.
+   */
   private static final List<String> CATERING_POLICIES = List.of(
       "In-house catering only", "External catering only",
       "In-house and external catering both allowed", "Catering not specified");
 
-  /** Lowercase-to-canonical lookup so model output is matched regardless of casing. */
+  /**
+   * Lowercase-to-canonical lookup so model output is matched regardless of casing.
+   */
   private static final Map<String, String> CATERING_POLICY_BY_LOWER = CATERING_POLICIES.stream()
       .collect(Collectors.toUnmodifiableMap(String::toLowerCase, Function.identity()));
 
   private static final String SYSTEM_PROMPT = """
       You convert a natural-language venue search query into structured filters.
       Return ONLY the JSON object described by the format instructions.
-
+      
       Rules:
       - city: the city name when the query names one, else null.
       - venueTypes: zero or more of [Restaurant, Hotel, Bar or lounge, Rooftop, Gallery,
@@ -115,9 +121,9 @@ class VenueQueryPlanner {
    */
   static final BeanOutputConverter<QueryPlan> QUERY_PLAN_CONVERTER = new BeanOutputConverter<>(
       QueryPlan.class, JsonMapper.builder()
-          .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES,
-              DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
-          .build());
+      .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES,
+          DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+      .build());
 
   private final ObjectProvider<ChatClient.Builder> chatClientBuilder;
 
@@ -134,7 +140,7 @@ class VenueQueryPlanner {
    *
    * @param query the raw natural-language query
    * @return the plan; an empty plan (embedding {@code query} unchanged) when planning is off or
-   *     fails for any reason
+   * fails for any reason
    */
   public QueryPlan plan(final String query) {
     final ChatClient.Builder builder = chatClientBuilder.getIfAvailable();

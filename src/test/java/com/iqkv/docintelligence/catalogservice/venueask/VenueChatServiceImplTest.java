@@ -325,7 +325,7 @@ class VenueChatServiceImplTest {
     final UUID sourceTextId = UUID.randomUUID();
     final VenueChatMessage assistant = message(MessageRole.ASSISTANT, "Hi");
     assistant.setSources("[{\"sourceTextId\":\"" + sourceTextId + "\",\"assetId\":null,"
-        + "\"label\":\"Parking note\",\"snippet\":\"Two levels.\",\"similarity\":0.9}]");
+                         + "\"label\":\"Parking note\",\"snippet\":\"Two levels.\",\"similarity\":0.9}]");
     when(sessionMapper.findById(SESSION_ID)).thenReturn(Optional.of(session(USER_ID)));
     when(messageMapper.findBySessionId(SESSION_ID, 50, 0)).thenReturn(List.of(assistant));
     when(messageMapper.countBySessionId(SESSION_ID)).thenReturn(1L);

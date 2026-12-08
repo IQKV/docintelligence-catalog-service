@@ -85,9 +85,9 @@ class VenueSemanticSearchService {
    */
   private static final String CAPACITY_NUMERIC =
       "(SELECT CASE WHEN item->>'value' ~ '^[0-9]+(\\.[0-9]+)?$' "
-          + "THEN (item->>'value')::numeric END "
-          + "FROM jsonb_array_elements(metadata->'items') AS item "
-          + "WHERE item->>'group' = 'capacity' AND item->>'field' = 'max_total' LIMIT 1)";
+      + "THEN (item->>'value')::numeric END "
+      + "FROM jsonb_array_elements(metadata->'items') AS item "
+      + "WHERE item->>'group' = 'capacity' AND item->>'field' = 'max_total' LIMIT 1)";
 
   private final JdbcTemplate jdbcTemplate;
 
@@ -116,7 +116,7 @@ class VenueSemanticSearchService {
    *              extracts; {@code null} leaves the decision to the planner
    * @param limit maximum number of results to return
    * @return search response with ranked items, a total count of matching venues, and the hard
-   *     filters that were applied
+   * filters that were applied
    */
   public VenueDtos.VenueSemanticSearchResponse search(final String query,
                                                       final String city,
@@ -140,7 +140,7 @@ class VenueSemanticSearchService {
    * @param userId the calling user, used for the personal-workspace row scope; {@code null}
    *               disables the scope
    * @return search response with ranked items, a total count of matching venues, and the hard
-   *     filters that were applied
+   * filters that were applied
    */
   public VenueDtos.VenueSemanticSearchResponse search(final String query,
                                                       final String city,
@@ -231,13 +231,13 @@ class VenueSemanticSearchService {
   /**
    * Builds tenant search predicates from validated planner filters.
    *
-   * @param city optional city
-   * @param venueTypes canonical venue categories
-   * @param minCapacity optional lower capacity bound
-   * @param maxCapacity optional upper capacity bound
+   * @param city           optional city
+   * @param venueTypes     canonical venue categories
+   * @param minCapacity    optional lower capacity bound
+   * @param maxCapacity    optional upper capacity bound
    * @param cateringPolicy optional catering policy
-   * @param amenities required amenities
-   * @param accessible whether accessible venues are required
+   * @param amenities      required amenities
+   * @param accessible     whether accessible venues are required
    * @return parameterized SQL and binders
    */
   static Filter buildFilter(final String city,
@@ -326,12 +326,12 @@ class VenueSemanticSearchService {
   }
 
   private static void appendMetadataValueMatch(final StringBuilder sql,
-                                                final List<Binder> binders,
-                                                final String group,
-                                                final String field,
-                                                final String value,
-                                                final boolean first,
-                                                final boolean arrayValue) {
+                                               final List<Binder> binders,
+                                               final String group,
+                                               final String field,
+                                               final String value,
+                                               final boolean first,
+                                               final boolean arrayValue) {
     if (!first) {
       sql.append(" OR ");
     }
@@ -378,8 +378,8 @@ class VenueSemanticSearchService {
    */
   private static Filter personalScopeFilter(final String schema, final UUID userId) {
     final String sql = "\n  AND (created_by = ? OR EXISTS ("
-        + "SELECT 1 FROM " + schema + ".venue_shares"
-        + " WHERE venue_id = venues.id AND shared_with_user_id = ?))";
+                       + "SELECT 1 FROM " + schema + ".venue_shares"
+                       + " WHERE venue_id = venues.id AND shared_with_user_id = ?))";
     return new Filter(sql, List.of(
         (ps, index) -> ps.setObject(index, userId, Types.OTHER),
         (ps, index) -> ps.setObject(index, userId, Types.OTHER)));

@@ -47,7 +47,9 @@ public class MasterVenueQueryPlanner {
 
   private static final Logger log = LoggerFactory.getLogger(MasterVenueQueryPlanner.class);
 
-  /** Upper bound on the query length sent to the model and echoed back in the plan. */
+  /**
+   * Upper bound on the query length sent to the model and echoed back in the plan.
+   */
   private static final int MAX_QUERY_CHARS = 500;
 
   private static final int MAX_AMENITIES = 8;
@@ -64,23 +66,29 @@ public class MasterVenueQueryPlanner {
       "Place of worship", "Private members club", "Nightclub", "Historic house or estate",
       "Beach or coastal venue", "Unclassified");
 
-  /** Lowercase-to-canonical lookup so model output is matched regardless of casing. */
+  /**
+   * Lowercase-to-canonical lookup so model output is matched regardless of casing.
+   */
   private static final Map<String, String> VENUE_TYPE_BY_LOWER = VENUE_TYPES.stream()
       .collect(Collectors.toUnmodifiableMap(String::toLowerCase, Function.identity()));
 
-  /** Canonical catering policies; anything else the model returns is discarded. */
+  /**
+   * Canonical catering policies; anything else the model returns is discarded.
+   */
   private static final List<String> CATERING_POLICIES = List.of(
       "In-house catering only", "External catering only",
       "In-house and external catering both allowed", "Catering not specified");
 
-  /** Lowercase-to-canonical lookup so model output is matched regardless of casing. */
+  /**
+   * Lowercase-to-canonical lookup so model output is matched regardless of casing.
+   */
   private static final Map<String, String> CATERING_POLICY_BY_LOWER = CATERING_POLICIES.stream()
       .collect(Collectors.toUnmodifiableMap(String::toLowerCase, Function.identity()));
 
   private static final String SYSTEM_PROMPT = """
       You convert a natural-language venue search query into structured filters.
       Return ONLY the JSON object described by the format instructions.
-
+      
       Rules:
       - city: the city name when the query names one, else null.
       - venueTypes: zero or more of [Restaurant, Hotel, Bar or lounge, Rooftop, Gallery,
@@ -110,9 +118,9 @@ public class MasterVenueQueryPlanner {
    */
   static final BeanOutputConverter<QueryPlan> QUERY_PLAN_CONVERTER = new BeanOutputConverter<>(
       QueryPlan.class, JsonMapper.builder()
-          .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES,
-              DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
-          .build());
+      .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES,
+          DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+      .build());
 
   private final ObjectProvider<ChatClient.Builder> chatClientBuilder;
 
@@ -129,7 +137,7 @@ public class MasterVenueQueryPlanner {
    *
    * @param query the raw natural-language query
    * @return the plan; an empty plan (embedding {@code query} unchanged) when planning is off or
-   *     fails for any reason
+   * fails for any reason
    */
   public QueryPlan plan(final String query) {
     final ChatClient.Builder builder = chatClientBuilder.getIfAvailable();
@@ -149,7 +157,9 @@ public class MasterVenueQueryPlanner {
     }
   }
 
-  /** Drops values outside the canonical vocabulary and normalises the rest. */
+  /**
+   * Drops values outside the canonical vocabulary and normalises the rest.
+   */
   static QueryPlan sanitize(final QueryPlan raw, final String query) {
     if (raw == null) {
       return QueryPlan.empty(query);
@@ -231,7 +241,9 @@ public class MasterVenueQueryPlanner {
       Boolean accessible,
       String semanticQuery) {
 
-    /** The no-filter plan used whenever planning is unavailable: embed the query unchanged. */
+    /**
+     * The no-filter plan used whenever planning is unavailable: embed the query unchanged.
+     */
     public static QueryPlan empty(final String query) {
       return new QueryPlan(null, List.of(), null, null, null, List.of(), null, query);
     }

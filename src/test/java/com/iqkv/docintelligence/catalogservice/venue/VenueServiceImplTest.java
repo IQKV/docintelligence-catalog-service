@@ -54,7 +54,9 @@ import org.springframework.security.access.AccessDeniedException;
 @DisplayName("VenueServiceImpl Unit Tests")
 class VenueServiceImplTest {
 
-  /** The personal workspace tenant key — shared by every user, so its venues need row scoping. */
+  /**
+   * The personal workspace tenant key — shared by every user, so its venues need row scoping.
+   */
   private static final String PERSONAL_TENANT_KEY = "platform";
 
   private static final UUID USER_ID = UUID.fromString("00000000-0000-0000-0000-0000000000aa");

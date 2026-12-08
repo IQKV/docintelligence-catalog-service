@@ -69,12 +69,12 @@ public class VenueServiceImpl implements VenueService {
   private final PlanQuotaGuard planQuotaGuard;
 
   public VenueServiceImpl(final VenueMapper venueMapper,
-                           final VenueShareMapper venueShareMapper,
-                           final VenueAssetService venueAssetService,
-                           final VenueEmbeddingService embeddingService,
-                           final VenueSemanticSearchService semanticSearchService,
-                           final ObjectProvider<CatalogUsageReporter> usageReporter,
-                           final PlanQuotaGuard planQuotaGuard) {
+                          final VenueShareMapper venueShareMapper,
+                          final VenueAssetService venueAssetService,
+                          final VenueEmbeddingService embeddingService,
+                          final VenueSemanticSearchService semanticSearchService,
+                          final ObjectProvider<CatalogUsageReporter> usageReporter,
+                          final PlanQuotaGuard planQuotaGuard) {
     this.venueMapper = venueMapper;
     this.venueShareMapper = venueShareMapper;
     this.venueAssetService = venueAssetService;
@@ -177,8 +177,8 @@ public class VenueServiceImpl implements VenueService {
 
   @Override
   public VenueDtos.VenuePublicResponse replacePublicVenue(final UUID id,
-                                                           final VenueDtos.VenuePublicWriteRequest request,
-                                                           final UUID requestingUserId) {
+                                                          final VenueDtos.VenuePublicWriteRequest request,
+                                                          final UUID requestingUserId) {
     final Venue venue = requireVenueAccessible(id, requestingUserId);
     VenueDtoMapper.applyPublicWrite(venue, request);
     venueMapper.update(venue);
@@ -188,8 +188,8 @@ public class VenueServiceImpl implements VenueService {
 
   @Override
   public VenueDtos.VenuePublicResponse patchPublicVenue(final UUID id,
-                                                         final VenueDtos.VenuePublicPatchRequest request,
-                                                         final UUID requestingUserId) {
+                                                        final VenueDtos.VenuePublicPatchRequest request,
+                                                        final UUID requestingUserId) {
     final Venue venue = requireVenueAccessible(id, requestingUserId);
     VenueDtoMapper.applyPublicPatch(venue, request);
     venueMapper.update(venue);

@@ -49,13 +49,15 @@ class VenueEnrichmentAssistantService {
 
   private static final Logger log = LoggerFactory.getLogger(VenueEnrichmentAssistantService.class);
 
-  /** Source documents can be long; cap what is sent to the model to bound the prompt size. */
+  /**
+   * Source documents can be long; cap what is sent to the model to bound the prompt size.
+   */
   private static final int MAX_SOURCE_CHARS = 8_000;
 
   private static final String SYSTEM_PROMPT = """
       You are a venue catalog data extraction assistant. You are given the raw source text of a
       venue's document and must extract exactly ONE catalog field from it.
-
+      
       Field to extract:
       - group: %s
       - field: %s
@@ -63,7 +65,7 @@ class VenueEnrichmentAssistantService {
       - expected value type: %s
       %s
       %s
-
+      
       Rules:
       - Use ONLY the source text in the user message. Never invent a value that is not stated there.
       - For enumerated fields the value MUST be exactly one of the allowed values listed above.
@@ -72,7 +74,7 @@ class VenueEnrichmentAssistantService {
       - If the source text does not state a value for this field, set found to false and leave value empty.
       - "evidence" must be the exact sentence or phrase copied verbatim from the source text that the
         value came from.
-
+      
       Return ONLY the JSON object described by the format instructions — no extra text.
       """;
 

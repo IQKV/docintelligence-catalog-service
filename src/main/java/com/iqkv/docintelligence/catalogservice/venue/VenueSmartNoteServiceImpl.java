@@ -45,7 +45,7 @@ public class VenueSmartNoteServiceImpl implements VenueSmartNoteService {
   private final VenueAssetMapper assetMapper;
 
   public VenueSmartNoteServiceImpl(final VenueSmartNoteMapper mapper,
-                                    final VenueAssetMapper assetMapper) {
+                                   final VenueAssetMapper assetMapper) {
     this.mapper = mapper;
     this.assetMapper = assetMapper;
   }
@@ -67,8 +67,8 @@ public class VenueSmartNoteServiceImpl implements VenueSmartNoteService {
   @Override
   @Transactional(readOnly = true)
   public VenueSmartNoteDtos.VenueSmartNoteListResponse listByVenue(final UUID venueId,
-                                                                    final String direction,
-                                                                    final Boolean pinned) {
+                                                                   final String direction,
+                                                                   final Boolean pinned) {
     final var items = mapper.findByVenueId(venueId, direction, pinned);
     return new VenueSmartNoteDtos.VenueSmartNoteListResponse(
         items.stream().map(VenueSmartNoteDtoMapper::toResponse).toList(),

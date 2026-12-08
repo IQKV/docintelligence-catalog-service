@@ -293,6 +293,7 @@ public final class VenueDtos {
   }
 
   // ─── Field extraction (fill-from-source) ──────────────────────────────────
+
   /**
    * One AI-suggested metadata field patch — mirrors the front-end VenueEnrichmentSuggestion.
    * Used by the {@code /enrichment/apply} endpoint to merge accepted suggestions into the

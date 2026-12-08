@@ -43,4 +43,5 @@
  * com.iqkv.docintelligence.catalogservice.venueask.PromptGuard}; questions in any language are
  * accepted, since the venue catalogue is multilingual.
  */
+
 package com.iqkv.docintelligence.catalogservice.venueask;

@@ -52,7 +52,7 @@ public final class VenueSmartNoteDtoMapper {
    * Builds a new row from a create request, applying a generated id and the given author.
    */
   public static VenueSmartNote toEntity(final VenueSmartNoteDtos.VenueSmartNoteCreateRequest request,
-                                         final UUID authorId) {
+                                        final UUID authorId) {
     final VenueSmartNote note = new VenueSmartNote();
     note.setId(UUID.randomUUID());
     note.setVenueId(request.venueId());

@@ -62,7 +62,7 @@ class MasterVenueEmbeddingServiceTest {
     venue.setAddress("1 Main St");
     venue.setCity("Kyiv");
     venue.setMetadata("{\"_schema_version\":1}");
-    final float[] vector = new float[]{0.1f, 0.2f};
+    final float[] vector = new float[] {0.1f, 0.2f};
     when(embeddingModel.embed(anyString())).thenReturn(vector);
 
     // Act
