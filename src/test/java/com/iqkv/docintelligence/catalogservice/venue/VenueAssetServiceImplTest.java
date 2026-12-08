@@ -19,6 +19,8 @@ package com.iqkv.docintelligence.catalogservice.venue;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -33,6 +35,7 @@ import java.util.UUID;
 
 import com.iqkv.docintelligence.catalogservice.infrastructure.config.ObjectStorageConfigurationProperties;
 import com.iqkv.docintelligence.catalogservice.infrastructure.messaging.CatalogUsageReporter;
+import com.iqkv.docintelligence.catalogservice.infrastructure.usage.CatalogMetricKeys;
 import com.iqkv.docintelligence.catalogservice.shared.exception.InvalidUploadRequestException;
 import com.iqkv.docintelligence.catalogservice.venue.dto.VenueAssetDtos;
 import com.iqkv.docintelligence.venue.MasterVenueAsset;
@@ -41,6 +44,8 @@ import com.iqkv.docintelligence.venue.Venue;
 import com.iqkv.docintelligence.venue.VenueAsset;
 import com.iqkv.docintelligence.venue.VenueAssetMapper;
 import com.iqkv.docintelligence.venue.VenueMapper;
+import com.iqkv.foundation.entitlement.plan.PlanQuotaExceededException;
+import com.iqkv.foundation.entitlement.plan.PlanQuotaGuard;
 import com.iqkv.foundation.tenancy.TenantContext;
 import io.minio.GetPresignedObjectUrlArgs;
 import io.minio.MinioClient;
@@ -82,6 +87,8 @@ class VenueAssetServiceImplTest {
   private CatalogUsageReporter usageReporter;
   @Mock
   private ObjectProvider<CatalogUsageReporter> usageReporterProvider;
+  @Mock
+  private PlanQuotaGuard planQuotaGuard;
 
   private VenueAssetServiceImpl service;
 
@@ -93,7 +100,7 @@ class VenueAssetServiceImplTest {
         new ObjectStorageConfigurationProperties.Upload(MAX_SIZE, 60, List.of(ALLOWED_TYPE)));
     service = new VenueAssetServiceImpl(
         venueMapper, assetMapper, masterVenueAssetMapper, minioClient, presigningMinioClient,
-        props, eventPublisher, usageReporterProvider);
+        props, eventPublisher, usageReporterProvider, planQuotaGuard);
     // Messaging may be disabled (no reporter bean); only the metering tests exercise this.
     lenient().when(usageReporterProvider.getIfAvailable()).thenReturn(usageReporter);
   }
@@ -223,7 +230,7 @@ class VenueAssetServiceImplTest {
 
     final var request = new VenueAssetDtos.ConfirmAssetUploadRequest(
         objectKey, "asset.pdf", "DOCUMENT", null, 0, null);
-    final var response = service.confirmUpload(assetId, request, UUID.randomUUID());
+    final var response = service.confirmUpload(assetId, request, UUID.randomUUID(), "pro-monthly");
 
     final ArgumentCaptor<VenueAsset> captor = ArgumentCaptor.forClass(VenueAsset.class);
     verify(assetMapper).insert(captor.capture());
@@ -243,7 +250,7 @@ class VenueAssetServiceImplTest {
         "docintelligence/tenant/other/venues/" + VENUE_ID + "/assets/" + assetId + "/asset.pdf",
         "asset.pdf", "PHOTO", null, 0, null);
 
-    assertThatThrownBy(() -> service.confirmUpload(VENUE_ID, assetId, request, UUID.randomUUID()))
+    assertThatThrownBy(() -> service.confirmUpload(VENUE_ID, assetId, request, UUID.randomUUID(), "pro-monthly"))
         .isInstanceOf(InvalidUploadRequestException.class)
         .hasMessageContaining("does not match asset");
 
@@ -261,7 +268,7 @@ class VenueAssetServiceImplTest {
     when(minioClient.statObject(any(StatObjectArgs.class))).thenThrow(new RuntimeException("NoSuchKey"));
     final var request = new VenueAssetDtos.ConfirmAssetUploadRequest(objectKey, "asset.pdf", "PHOTO", null, 0, null);
 
-    assertThatThrownBy(() -> service.confirmUpload(VENUE_ID, assetId, request, UUID.randomUUID()))
+    assertThatThrownBy(() -> service.confirmUpload(VENUE_ID, assetId, request, UUID.randomUUID(), "pro-monthly"))
         .isInstanceOf(InvalidUploadRequestException.class)
         .hasMessageContaining("not found in storage");
 
@@ -286,7 +293,7 @@ class VenueAssetServiceImplTest {
 
     final var request = new VenueAssetDtos.ConfirmAssetUploadRequest(
         objectKey, "asset.pdf", "PHOTO", "Exterior", 3, "Front facade");
-    final var response = service.confirmUpload(VENUE_ID, assetId, request, uploadedBy);
+    final var response = service.confirmUpload(VENUE_ID, assetId, request, uploadedBy, "pro-monthly");
 
     final ArgumentCaptor<VenueAsset> captor = ArgumentCaptor.forClass(VenueAsset.class);
     verify(assetMapper).insert(captor.capture());
@@ -303,6 +310,33 @@ class VenueAssetServiceImplTest {
 
     assertThat(response.id()).isEqualTo(assetId);
     assertThat(response.venueId()).isEqualTo(VENUE_ID);
+  }
+
+  @Test
+  @DisplayName("confirm is rejected and persists nothing when the upload exceeds the plan storage quota")
+  void confirmRejectedWhenStorageQuotaExceeded() throws Exception {
+    stubVenue();
+    final UUID assetId = UUID.randomUUID();
+    final String objectKey = "docintelligence/tenant/" + TENANT_KEY + "/venues/" + VENUE_ID
+        + "/assets/" + assetId + "/asset.pdf";
+    final StatObjectResponse stat = org.mockito.Mockito.mock(StatObjectResponse.class);
+    when(stat.size()).thenReturn(2048L);
+    when(stat.contentType()).thenReturn(ALLOWED_TYPE);
+    when(minioClient.statObject(any(StatObjectArgs.class))).thenReturn(stat);
+    when(assetMapper.sumSizeBytes()).thenReturn(1073741823L);
+    doThrow(new PlanQuotaExceededException(
+        CatalogMetricKeys.CATALOG_STORAGE_BYTES, 1073741823L, 2048L, 1073741824L))
+        .when(planQuotaGuard).require(
+            eq("pro-monthly"), eq(CatalogMetricKeys.CATALOG_STORAGE_BYTES), anyLong(), anyLong());
+
+    final var request = new VenueAssetDtos.ConfirmAssetUploadRequest(
+        objectKey, "asset.pdf", "PHOTO", null, 0, null);
+
+    assertThatThrownBy(() -> service.confirmUpload(VENUE_ID, assetId, request, UUID.randomUUID(), "pro-monthly"))
+        .isInstanceOf(PlanQuotaExceededException.class)
+        .hasMessageContaining(CatalogMetricKeys.CATALOG_STORAGE_BYTES);
+
+    verify(assetMapper, never()).insert(any());
   }
 
   @Test
@@ -532,7 +566,7 @@ class VenueAssetServiceImplTest {
 
     service.confirmUpload(VENUE_ID, assetId,
         new VenueAssetDtos.ConfirmAssetUploadRequest(objectKey, "asset.pdf", "PHOTO", null, 0, null),
-        UUID.randomUUID());
+        UUID.randomUUID(), "pro-monthly");
 
     verify(usageReporter).reportObjectDelta(TENANT_KEY, 1L);
     verify(usageReporter).reportStorageBytesDelta(TENANT_KEY, 2048L);

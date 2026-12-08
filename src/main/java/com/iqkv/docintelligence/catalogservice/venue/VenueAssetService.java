@@ -49,17 +49,24 @@ public interface VenueAssetService {
   VenueAssetDtos.InitiateAssetUploadResponse initiateUpload(VenueAssetDtos.InitiateAssetUploadRequest request,
                                                             UUID uploadedBy);
 
+  /**
+   * Confirms a venue-scoped upload and persists the asset, enforcing the caller's plan quota for
+   * the storage metric ({@code catalog.storage.bytes}) before the row is written. {@code planCode}
+   * is the JWT {@code plan_code} claim, or {@code null} when the caller has no active subscription
+   * (treated as unlimited) — admin surfaces pass {@code null} and stay unguarded.
+   */
   VenueAssetDtos.VenueAssetResponse confirmUpload(UUID venueId, UUID assetId,
                                                   VenueAssetDtos.ConfirmAssetUploadRequest request,
-                                                  UUID uploadedBy);
+                                                  UUID uploadedBy, String planCode);
 
   /**
    * Venue-less variant of {@link #confirmUpload} for the import flow — the persisted row has a
-   * {@code null} {@code venueId} and is queued for the processing worker.
+   * {@code null} {@code venueId} and is queued for the processing worker. {@code planCode} carries
+   * the same plan-quota semantics as the venue-scoped overload.
    */
   VenueAssetDtos.VenueAssetResponse confirmUpload(UUID assetId,
                                                   VenueAssetDtos.ConfirmAssetUploadRequest request,
-                                                  UUID uploadedBy);
+                                                  UUID uploadedBy, String planCode);
 
   VenueAssetDtos.VenueAssetListResponse listAssets(UUID venueId);
 

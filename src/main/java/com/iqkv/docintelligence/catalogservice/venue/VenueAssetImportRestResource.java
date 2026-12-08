@@ -111,7 +111,8 @@ public class VenueAssetImportRestResource {
       @Parameter(description = "Asset UUID returned by initiate") @PathVariable final UUID id,
       @Valid @RequestBody final VenueAssetDtos.ConfirmAssetUploadRequest request) {
     final UUID uploadedBy = UUID.fromString(jwt.getClaimAsString(JwtClaimNames.USER_ID));
-    return ResponseEntity.ok(venueAssetService.confirmUpload(id, request, uploadedBy));
+    final String planCode = jwt.getClaimAsString(JwtClaimNames.PLAN_CODE);
+    return ResponseEntity.ok(venueAssetService.confirmUpload(id, request, uploadedBy, planCode));
   }
 
   @GetMapping("/{id}")

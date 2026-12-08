@@ -114,7 +114,8 @@ public class AdminVenueAssetImportRestResource {
     final UUID uploadedBy = UUID.fromString(jwt.getClaimAsString(JwtClaimNames.USER_ID));
     try {
       TenantContext.setCurrentTenant(tenantKey);
-      return ResponseEntity.ok(venueAssetService.confirmUpload(id, request, uploadedBy));
+      // Admin surface is not plan-guarded — pass a null planCode (unlimited).
+      return ResponseEntity.ok(venueAssetService.confirmUpload(id, request, uploadedBy, null));
     } finally {
       TenantContext.clear();
     }

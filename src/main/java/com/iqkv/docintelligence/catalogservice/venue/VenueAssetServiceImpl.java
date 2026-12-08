@@ -22,6 +22,7 @@ import java.util.concurrent.TimeUnit;
 
 import com.iqkv.docintelligence.catalogservice.infrastructure.config.ObjectStorageConfigurationProperties;
 import com.iqkv.docintelligence.catalogservice.infrastructure.messaging.CatalogUsageReporter;
+import com.iqkv.docintelligence.catalogservice.infrastructure.usage.CatalogMetricKeys;
 import com.iqkv.docintelligence.catalogservice.shared.exception.InvalidUploadRequestException;
 import com.iqkv.docintelligence.catalogservice.venue.dto.VenueAssetDtoMapper;
 import com.iqkv.docintelligence.catalogservice.venue.dto.VenueAssetDtos;
@@ -31,6 +32,7 @@ import com.iqkv.docintelligence.venue.Venue;
 import com.iqkv.docintelligence.venue.VenueAsset;
 import com.iqkv.docintelligence.venue.VenueAssetMapper;
 import com.iqkv.docintelligence.venue.VenueMapper;
+import com.iqkv.foundation.entitlement.plan.PlanQuotaGuard;
 import com.iqkv.foundation.tenancy.TenantContext;
 import io.minio.GetPresignedObjectUrlArgs;
 import io.minio.Http;
@@ -85,6 +87,7 @@ public class VenueAssetServiceImpl implements VenueAssetService {
   private final ObjectStorageConfigurationProperties storageProps;
   private final ApplicationEventPublisher eventPublisher;
   private final ObjectProvider<CatalogUsageReporter> usageReporter;
+  private final PlanQuotaGuard planQuotaGuard;
 
   public VenueAssetServiceImpl(final VenueMapper venueMapper,
                                final VenueAssetMapper assetMapper,
@@ -93,7 +96,8 @@ public class VenueAssetServiceImpl implements VenueAssetService {
                                @Qualifier("presigningMinioClient") final MinioClient presigningMinioClient,
                                final ObjectStorageConfigurationProperties storageProps,
                                final ApplicationEventPublisher eventPublisher,
-                               final ObjectProvider<CatalogUsageReporter> usageReporter) {
+                               final ObjectProvider<CatalogUsageReporter> usageReporter,
+                               final PlanQuotaGuard planQuotaGuard) {
     this.venueMapper = venueMapper;
     this.assetMapper = assetMapper;
     this.masterVenueAssetMapper = masterVenueAssetMapper;
@@ -102,6 +106,7 @@ public class VenueAssetServiceImpl implements VenueAssetService {
     this.storageProps = storageProps;
     this.eventPublisher = eventPublisher;
     this.usageReporter = usageReporter;
+    this.planQuotaGuard = planQuotaGuard;
   }
 
   @Override
@@ -131,7 +136,7 @@ public class VenueAssetServiceImpl implements VenueAssetService {
   @Override
   public VenueAssetDtos.VenueAssetResponse confirmUpload(final UUID venueId, final UUID assetId,
                                                          final VenueAssetDtos.ConfirmAssetUploadRequest request,
-                                                         final UUID uploadedBy) {
+                                                         final UUID uploadedBy, final String planCode) {
     if (venueId != null) {
       requireVenue(venueId);
     }
@@ -145,6 +150,10 @@ public class VenueAssetServiceImpl implements VenueAssetService {
     final StatObjectResponse stat = statObject(request.objectKey());
     final String contentType = stat.contentType();
     validateUploadPolicy(contentType, stat.size());
+
+    // Tenant plan quota for aggregate storage; admin surfaces pass a null planCode (unguarded).
+    planQuotaGuard.require(
+        planCode, CatalogMetricKeys.CATALOG_STORAGE_BYTES, assetMapper.sumSizeBytes(), stat.size());
 
     final VenueAsset asset = new VenueAsset();
     asset.setId(assetId);
@@ -178,8 +187,8 @@ public class VenueAssetServiceImpl implements VenueAssetService {
   @Override
   public VenueAssetDtos.VenueAssetResponse confirmUpload(final UUID assetId,
                                                          final VenueAssetDtos.ConfirmAssetUploadRequest request,
-                                                         final UUID uploadedBy) {
-    return confirmUpload(null, assetId, request, uploadedBy);
+                                                         final UUID uploadedBy, final String planCode) {
+    return confirmUpload(null, assetId, request, uploadedBy, planCode);
   }
 
   @Override
