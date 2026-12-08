@@ -116,7 +116,7 @@ class VenueSemanticSearchService {
    *              extracts; {@code null} leaves the decision to the planner
    * @param limit maximum number of results to return
    * @return search response with ranked items, a total count of matching venues, and the hard
-   * filters that were applied
+   *         filters that were applied
    */
   public VenueDtos.VenueSemanticSearchResponse search(final String query,
                                                       final String city,
@@ -140,7 +140,7 @@ class VenueSemanticSearchService {
    * @param userId the calling user, used for the personal-workspace row scope; {@code null}
    *               disables the scope
    * @return search response with ranked items, a total count of matching venues, and the hard
-   * filters that were applied
+   *         filters that were applied
    */
   public VenueDtos.VenueSemanticSearchResponse search(final String query,
                                                       final String city,

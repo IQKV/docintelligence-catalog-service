@@ -137,7 +137,7 @@ public class MasterVenueQueryPlanner {
    *
    * @param query the raw natural-language query
    * @return the plan; an empty plan (embedding {@code query} unchanged) when planning is off or
-   * fails for any reason
+   *         fails for any reason
    */
   public QueryPlan plan(final String query) {
     final ChatClient.Builder builder = chatClientBuilder.getIfAvailable();
