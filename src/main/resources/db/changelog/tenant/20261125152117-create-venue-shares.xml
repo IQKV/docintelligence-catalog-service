@@ -18,7 +18,7 @@
          VenueShareMapper.deleteByVenueId(). No updated_at: a share is replaced rather than
          updated in place (use updateRole to change the role without deleting). -->
 
-    <changeSet id="20261125120001-create-venue-shares" author="iqkv">
+    <changeSet id="20261125152117-create-venue-shares" author="iqkv">
 
         <createTable tableName="venue_shares">
             <column name="id" type="UUID">

@@ -5,13 +5,13 @@
         xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
             http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
 
-    <!-- venue_documents is replaced by venue_assets (20261109150000), which carries the same upload
+    <!-- venue_documents is replaced by venue_assets (20261110110453), which carries the same upload
          metadata plus the venue relation and the asset taxonomy. The flat, venue-less document
          flow is gone, so the table is dropped outright. Lives in the t_{tenantKey} schema
          (search_path is set by TenantLiquibaseRunner before these changesets run, so no schemaName
          is set). -->
 
-    <changeSet id="20261109150002-drop-venue-documents" author="iqkv">
+    <changeSet id="20261110110455-drop-venue-documents" author="iqkv">
 
         <dropTable tableName="venue_documents"/>
 

@@ -9,22 +9,22 @@
          TenantLiquibaseRunner sets the search_path to t_{tenantKey} before running these.
          Add <include> entries below in timestamp order. -->
 
-    <include file="db/changelog/tenant/20261109120000-create-venues.xml"/>
-    <include file="db/changelog/tenant/20261109120001-create-venue-documents.xml"/>
-    <include file="db/changelog/tenant/20261109130000-add-venue-embedding.xml"/>
-    <include file="db/changelog/tenant/20261109140000-add-venue-metadata-items-gin.xml"/>
-    <include file="db/changelog/tenant/20261109150000-create-venue-assets.xml"/>
-    <include file="db/changelog/tenant/20261109150001-add-venue-primary-photo-url.xml"/>
-    <include file="db/changelog/tenant/20261109150002-drop-venue-documents.xml"/>
-    <include file="db/changelog/tenant/20261111120000-alter-venue-assets-optional-venue-and-status.xml"/>
-    <include file="db/changelog/tenant/20261112120000-drop-venue-primary-photo-url.xml"/>
-    <include file="db/changelog/tenant/20261112130000-create-venue-text-contents.xml"/>
-    <include file="db/changelog/tenant/20261114120000-add-venue-description.xml"/>
-    <include file="db/changelog/tenant/20261115120000-add-venue-text-content-label.xml"/>
-    <include file="db/changelog/tenant/20261118120000-create-venue-chat.xml"/>
-    <include file="db/changelog/tenant/20261119120000-add-venue-chat-message-sources.xml"/>
-    <include file="db/changelog/tenant/20261120120000-create-venue-smart-notes.xml"/>
-    <include file="db/changelog/tenant/20261125120000-add-venue-ownership.xml"/>
-    <include file="db/changelog/tenant/20261125120001-create-venue-shares.xml"/>
+    <include file="db/changelog/tenant/20261109121821-create-venues.xml"/>
+    <include file="db/changelog/tenant/20261109121822-create-venue-documents.xml"/>
+    <include file="db/changelog/tenant/20261109143154-add-venue-embedding.xml"/>
+    <include file="db/changelog/tenant/20261109174731-add-venue-metadata-items-gin.xml"/>
+    <include file="db/changelog/tenant/20261110110453-create-venue-assets.xml"/>
+    <include file="db/changelog/tenant/20261110110454-add-venue-primary-photo-url.xml"/>
+    <include file="db/changelog/tenant/20261110110455-drop-venue-documents.xml"/>
+    <include file="db/changelog/tenant/20261111132129-alter-venue-assets-optional-venue-and-status.xml"/>
+    <include file="db/changelog/tenant/20261112164152-drop-venue-primary-photo-url.xml"/>
+    <include file="db/changelog/tenant/20261112175131-create-venue-text-contents.xml"/>
+    <include file="db/changelog/tenant/20261113190651-add-venue-description.xml"/>
+    <include file="db/changelog/tenant/20261115181333-add-venue-text-content-label.xml"/>
+    <include file="db/changelog/tenant/20261118113709-create-venue-chat.xml"/>
+    <include file="db/changelog/tenant/20261119120245-add-venue-chat-message-sources.xml"/>
+    <include file="db/changelog/tenant/20261120203514-create-venue-smart-notes.xml"/>
+    <include file="db/changelog/tenant/20261125152116-add-venue-ownership.xml"/>
+    <include file="db/changelog/tenant/20261125152117-create-venue-shares.xml"/>
 
 </databaseChangeLog>

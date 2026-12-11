@@ -15,7 +15,7 @@
          Unqualified 'venues' resolves to the active t_{tenantKey} schema because
          TenantLiquibaseRunner sets search_path before running these changesets. -->
 
-    <changeSet id="20261109130000-add-venue-embedding" author="iqkv">
+    <changeSet id="20261109143154-add-venue-embedding" author="iqkv">
 
         <sql>ALTER TABLE venues ADD COLUMN IF NOT EXISTS embedding vector(768)</sql>
 

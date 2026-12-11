@@ -19,7 +19,7 @@
          linked_asset_id is an optional app-level reference to a venue_assets row. No DB-level
          FK — the asset may be deleted independently. -->
 
-    <changeSet id="20261120120000-create-venue-smart-notes" author="iqkv">
+    <changeSet id="20261120203514-create-venue-smart-notes" author="iqkv">
 
         <createTable tableName="venue_smart_notes">
             <column name="id" type="UUID">

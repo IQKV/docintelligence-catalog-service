@@ -21,7 +21,7 @@
          ASSISTANT (SYSTEM is reserved). No DB-level FK — sessions and their messages are
          deleted together by the service. -->
 
-    <changeSet id="20261118120000-create-venue-chat" author="iqkv">
+    <changeSet id="20261118113709-create-venue-chat" author="iqkv">
 
         <createTable tableName="venue_chat_sessions">
             <column name="id" type="UUID">

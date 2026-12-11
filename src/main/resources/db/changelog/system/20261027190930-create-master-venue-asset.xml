@@ -11,7 +11,7 @@
          The row owner is master_venue, not the external provider record: one photo belongs to
          the venue of record, and provider/source_url carry the provenance instead. -->
 
-    <changeSet id="20261027120000-create-master-venue-asset" author="iqkv">
+    <changeSet id="20261027190930-create-master-venue-asset" author="iqkv">
 
         <createTable tableName="master_venue_asset" schemaName="public">
             <column name="id" type="UUID">

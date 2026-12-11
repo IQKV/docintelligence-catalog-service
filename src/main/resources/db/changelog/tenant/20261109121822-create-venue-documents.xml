@@ -17,7 +17,7 @@
          so the document is standalone; the link to a tenant venue is added later when the
          association flow is built. -->
 
-    <changeSet id="20261109120001-create-venue-documents" author="iqkv">
+    <changeSet id="20261109121822-create-venue-documents" author="iqkv">
 
         <createTable tableName="venue_documents">
             <column name="id" type="UUID">

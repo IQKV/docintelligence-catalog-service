@@ -12,7 +12,7 @@
          Lives in the t_{tenantKey} schema (search_path is set by TenantLiquibaseRunner before
          these changesets run, so no schemaName is set on the statements below). -->
 
-    <changeSet id="20261115120000-add-venue-text-content-label" author="iqkv">
+    <changeSet id="20261115181333-add-venue-text-content-label" author="iqkv">
 
         <addColumn tableName="venue_text_contents">
             <column name="label" type="VARCHAR(512)"/>

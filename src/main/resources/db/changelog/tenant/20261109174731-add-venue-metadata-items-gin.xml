@@ -14,7 +14,7 @@
          Unqualified 'venues' resolves to the active t_{tenantKey} schema because
          TenantLiquibaseRunner sets search_path before running these changesets. -->
 
-    <changeSet id="20261109140000-add-venue-metadata-items-gin" author="iqkv">
+    <changeSet id="20261109174731-add-venue-metadata-items-gin" author="iqkv">
 
         <sql>
             CREATE INDEX IF NOT EXISTS idx_venues_metadata_items_gin

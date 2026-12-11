@@ -13,7 +13,7 @@
          No backfill: venue_assets is created in the same release and starts empty, and a tenant
          asset carries no source URL to derive from. Rows keep NULL until a writer sets it. -->
 
-    <changeSet id="20261109150001-add-venue-primary-photo-url" author="iqkv">
+    <changeSet id="20261110110454-add-venue-primary-photo-url" author="iqkv">
 
         <addColumn tableName="venues">
             <column name="primary_photo_url" type="TEXT"/>

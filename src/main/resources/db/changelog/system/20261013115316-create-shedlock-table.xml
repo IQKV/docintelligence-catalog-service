@@ -5,7 +5,7 @@
         xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
             http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
 
-    <changeSet id="20261013120000-create-shedlock-table" author="iqkv">
+    <changeSet id="20261013115316-create-shedlock-table" author="iqkv">
         <createTable tableName="shedlock" schemaName="public">
             <column name="name" type="VARCHAR(64)">
                 <constraints primaryKey="true" nullable="false"/>

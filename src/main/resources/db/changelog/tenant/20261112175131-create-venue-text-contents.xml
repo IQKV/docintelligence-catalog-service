@@ -22,7 +22,7 @@
          NULL until the embedding pipeline runs; excluded from vector search, still full-text
          searchable. -->
 
-    <changeSet id="20261112130000-create-venue-text-contents" author="iqkv">
+    <changeSet id="20261112175131-create-venue-text-contents" author="iqkv">
 
         <createTable tableName="venue_text_contents">
             <column name="id" type="UUID">

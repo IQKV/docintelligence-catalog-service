@@ -86,8 +86,8 @@ migration for it and serves the admin CRUD surface; `docintelligence-master-venu
 writer.
 
 - `master_venue`, `master_venue_alias`, `master_venue_external` —
-  `db/changelog/system/20261020120000-create-master-venue.xml`
-- `master_venue_asset` — `db/changelog/system/20261027120000-create-master-venue-asset.xml`
+  `db/changelog/system/20261020160906-create-master-venue.xml`
+- `master_venue_asset` — `db/changelog/system/20261027190930-create-master-venue-asset.xml`
 
 **Changelog rules**
 

@@ -10,7 +10,7 @@
          jsonb_ops is required — jsonb_path_ops does not support ?| / ?&.
          These indexes are expression indexes, not a whole-column index, because the
          planner filters on sub-documents rather than the metadata column itself. -->
-    <changeSet id="20261104120000-add-master-venue-metadata-gin" author="iqkv">
+    <changeSet id="20261104173418-add-master-venue-metadata-gin" author="iqkv">
 
         <sql>
             CREATE INDEX IF NOT EXISTS idx_master_venue_metadata_venue_type_gin

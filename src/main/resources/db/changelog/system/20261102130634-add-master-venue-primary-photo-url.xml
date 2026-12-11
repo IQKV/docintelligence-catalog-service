@@ -8,7 +8,7 @@
     <!-- Denormalise the primary photo URL onto master_venue to avoid a
          join to master_venue_asset on every list/detail read.
          Set by the ingestion worker from the first asset (display_order=0). -->
-    <changeSet id="20261029120000-add-master-venue-primary-photo-url" author="iqkv">
+    <changeSet id="20261102130634-add-master-venue-primary-photo-url" author="iqkv">
 
         <addColumn tableName="master_venue" schemaName="public">
             <column name="primary_photo_url" type="TEXT"/>

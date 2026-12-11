@@ -12,7 +12,7 @@
          GEOGRAPHY(POINT, 4326): geo distance is not needed yet and PostGIS is not
          installed in the Docker or Helm Postgres images. -->
 
-    <changeSet id="20261020120000-create-master-venue" author="iqkv">
+    <changeSet id="20261020160906-create-master-venue" author="iqkv">
 
         <createTable tableName="master_venue" schemaName="public">
             <column name="id" type="UUID">

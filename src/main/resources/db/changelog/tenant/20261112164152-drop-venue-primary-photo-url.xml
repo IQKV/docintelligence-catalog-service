@@ -10,7 +10,7 @@
          time from the venue's first photo asset. Lives in the t_{tenantKey} schema (search_path is
          set by TenantLiquibaseRunner before these changesets run, so no schemaName is set). -->
 
-    <changeSet id="20261112120000-drop-venue-primary-photo-url" author="iqkv">
+    <changeSet id="20261112164152-drop-venue-primary-photo-url" author="iqkv">
 
         <dropColumn tableName="venues" columnName="primary_photo_url"/>
 
