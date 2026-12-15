@@ -7,6 +7,7 @@ GitHub template for the iQ Key Value platform. Extends the standard `foundation-
 This template provides:
 
 - **Venue catalog** — multi-tenant venue CRUD with safe projection (curation fields hidden from tenant users); write endpoints require `TENANT_OWNER`/`ADMIN` authority; read endpoints are open to `MEMBER`, `TENANT_OWNER`, or `ADMIN`
+- **Venue metadata history** — append-only provenance for venue metadata fields: every metadata edit records the field's before/after values, the source (`MANUAL` for catalog edits, `IMPORT` for values set by the import pipeline) and the author, and is exposed per field through a read endpoint on both the tenant and admin surfaces
 - **Venue asset uploads** — two-phase presigned MinIO upload for venue photos and attachments (initiate → direct upload → confirm) nested under the owning venue, with tenant and admin surfaces mirrored
 - **Venue asset import** — venue-less document upload (PDF/CSV/image) that the processing worker turns into a venue record; the client polls the asset until its derived venue is linked
 - **Venue text contents** — raw/markdown text chunks extracted from venue sources, with keyword and semantic search plus venue linking, on both the tenant and admin surfaces
@@ -69,19 +70,22 @@ Read-only tenant surface. Responses use the public projection — `confidence`, 
 
 Full CRUD over the tenant's own venue records. Read endpoints require the `MEMBER`, `TENANT_OWNER`, or `ADMIN` authority; write endpoints require `TENANT_OWNER` or `ADMIN`. Tenant context is resolved from the `X-Tenant-ID` header or JWT `tenant_id` claim. Responses use the safe projection — `confidence` and `source` are not exposed; `metadata` is included so tenants can read and edit their own venue metadata document; the optional `masterVenueId` relation key is kept.
 
-| Method   | Path                      | Auth                                | Description                                                                                                                               |
-| :------- | :------------------------ | :---------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/venues`                 | JWT `MEMBER`/`TENANT_OWNER`/`ADMIN` | Search by keyword (`search`) and exact city (`city`), with optional sort; paginated via `limit` / `offset`                                |
-| `GET`    | `/venues/{id}`            | JWT `MEMBER`/`TENANT_OWNER`/`ADMIN` | Fetch a single tenant venue by UUID                                                                                                       |
-| `GET`    | `/venues/search/semantic` | JWT `MEMBER`/`TENANT_OWNER`/`ADMIN` | AI semantic search; query is parsed by an LLM planner into hard filters + a vector query; optional `city` override, `limit` capped at 100 |
-| `POST`   | `/venues`                 | JWT `TENANT_OWNER`/`ADMIN`          | Create a venue in the active tenant schema; curation fields initialised to safe defaults; returns `201`                                   |
-| `PUT`    | `/venues/{id}`            | JWT `TENANT_OWNER`/`ADMIN`          | Full replace of tenant-visible fields; curation fields are not modified; returns `404` if not found                                       |
-| `PATCH`  | `/venues/{id}`            | JWT `TENANT_OWNER`/`ADMIN`          | Partial update — only non-null fields are overwritten; curation fields are never modified                                                 |
-| `PATCH`  | `/venues/{id}/metadata`   | JWT `TENANT_OWNER`/`ADMIN`          | Replace the full metadata document; other fields are untouched                                                                            |
-| `DELETE` | `/venues/{id}`            | JWT `TENANT_OWNER`/`ADMIN`          | Permanently deletes the venue; returns `204`                                                                                              |
-| `DELETE` | `/venues`                 | JWT `TENANT_OWNER`/`ADMIN`          | Bulk delete up to 100 venues by id list; idempotent; returns `204`                                                                        |
+| Method   | Path                                    | Auth                                | Description                                                                                                                               |
+| :------- | :-------------------------------------- | :---------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/venues`                               | JWT `MEMBER`/`TENANT_OWNER`/`ADMIN` | Search by keyword (`search`) and exact city (`city`), with optional sort; paginated via `limit` / `offset`                                |
+| `GET`    | `/venues/{id}`                          | JWT `MEMBER`/`TENANT_OWNER`/`ADMIN` | Fetch a single tenant venue by UUID                                                                                                       |
+| `GET`    | `/venues/search/semantic`               | JWT `MEMBER`/`TENANT_OWNER`/`ADMIN` | AI semantic search; query is parsed by an LLM planner into hard filters + a vector query; optional `city` override, `limit` capped at 100 |
+| `POST`   | `/venues`                               | JWT `TENANT_OWNER`/`ADMIN`          | Create a venue in the active tenant schema; curation fields initialised to safe defaults; returns `201`                                   |
+| `PUT`    | `/venues/{id}`                          | JWT `TENANT_OWNER`/`ADMIN`          | Full replace of tenant-visible fields; curation fields are not modified; returns `404` if not found                                       |
+| `PATCH`  | `/venues/{id}`                          | JWT `TENANT_OWNER`/`ADMIN`          | Partial update — only non-null fields are overwritten; curation fields are never modified                                                 |
+| `PATCH`  | `/venues/{id}/metadata`                 | JWT `TENANT_OWNER`/`ADMIN`          | Replace the full metadata document; other fields are untouched                                                                            |
+| `GET`    | `/venues/{id}/metadata/{field}/history` | JWT `MEMBER`/`TENANT_OWNER`/`ADMIN` | Provenance history of one metadata item field, most recent change first                                                                   |
+| `DELETE` | `/venues/{id}`                          | JWT `TENANT_OWNER`/`ADMIN`          | Permanently deletes the venue; returns `204`                                                                                              |
+| `DELETE` | `/venues`                               | JWT `TENANT_OWNER`/`ADMIN`          | Bulk delete up to 100 venues by id list; idempotent; returns `204`                                                                        |
 
 `DELETE /venues` takes a JSON body of `{"ids": [uuid, ...]}` (1–100 ids). Ids that match no venue are silently ignored; empty or oversized lists are rejected with `400`.
+
+`GET /venues/{id}/metadata/{field}/history` returns the append-only change history of one `metadata.items` field on the venue, most recent change first. Each change carries `fieldGroup`/`fieldName`, the `oldValue`/`newValue` raw JSON of the field (both kept as strings, `null` on a first set or a clear), `changeSource` (`MANUAL` for catalog edits, `IMPORT` for values set by the import pipeline) and the `createdBy` user id — taken from the JWT at write time, never from a request body. History is written when the metadata document is replaced through `PATCH /venues/{id}/metadata`; platform-admin metadata writes are not recorded. Responds `404` when the venue does not exist.
 
 ### Venue assets
 
@@ -196,15 +200,16 @@ Full CRUD over the master venue catalog, using the admin projection (all curatio
 
 #### Admin tenant venues
 
-| Method   | Path                                        | Auth                 | Description                                                                   |
-| :------- | :------------------------------------------ | :------------------- | :---------------------------------------------------------------------------- |
-| `GET`    | `/admin/{tenantKey}/venues`                 | JWT `PLATFORM_ADMIN` | Search tenant venues; paginated                                               |
-| `GET`    | `/admin/{tenantKey}/venues/search/semantic` | JWT `PLATFORM_ADMIN` | AI semantic search over a tenant's venues                                     |
-| `GET`    | `/admin/{tenantKey}/venues/{id}`            | JWT `PLATFORM_ADMIN` | Fetch a single tenant venue (full admin projection including curation fields) |
-| `POST`   | `/admin/{tenantKey}/venues`                 | JWT `PLATFORM_ADMIN` | Create a tenant venue with full curation fields; returns `201`                |
-| `PUT`    | `/admin/{tenantKey}/venues/{id}`            | JWT `PLATFORM_ADMIN` | Full replace of a tenant venue including curation fields                      |
-| `PATCH`  | `/admin/{tenantKey}/venues/{id}`            | JWT `PLATFORM_ADMIN` | Partial update of a tenant venue including curation fields                    |
-| `DELETE` | `/admin/{tenantKey}/venues/{id}`            | JWT `PLATFORM_ADMIN` | Delete a tenant venue; returns `204`                                          |
+| Method   | Path                                                      | Auth                 | Description                                                                   |
+| :------- | :-------------------------------------------------------- | :------------------- | :---------------------------------------------------------------------------- |
+| `GET`    | `/admin/{tenantKey}/venues`                               | JWT `PLATFORM_ADMIN` | Search tenant venues; paginated                                               |
+| `GET`    | `/admin/{tenantKey}/venues/search/semantic`               | JWT `PLATFORM_ADMIN` | AI semantic search over a tenant's venues                                     |
+| `GET`    | `/admin/{tenantKey}/venues/{id}`                          | JWT `PLATFORM_ADMIN` | Fetch a single tenant venue (full admin projection including curation fields) |
+| `GET`    | `/admin/{tenantKey}/venues/{id}/metadata/{field}/history` | JWT `PLATFORM_ADMIN` | Provenance history of one metadata item field, most recent change first       |
+| `POST`   | `/admin/{tenantKey}/venues`                               | JWT `PLATFORM_ADMIN` | Create a tenant venue with full curation fields; returns `201`                |
+| `PUT`    | `/admin/{tenantKey}/venues/{id}`                          | JWT `PLATFORM_ADMIN` | Full replace of a tenant venue including curation fields                      |
+| `PATCH`  | `/admin/{tenantKey}/venues/{id}`                          | JWT `PLATFORM_ADMIN` | Partial update of a tenant venue including curation fields                    |
+| `DELETE` | `/admin/{tenantKey}/venues/{id}`                          | JWT `PLATFORM_ADMIN` | Delete a tenant venue; returns `204`                                          |
 
 #### Admin tenant venue assets
 
