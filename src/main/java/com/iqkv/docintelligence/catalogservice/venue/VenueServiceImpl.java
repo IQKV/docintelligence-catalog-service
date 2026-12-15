@@ -222,16 +222,22 @@ public class VenueServiceImpl implements VenueService {
   public VenueDtos.VenueMetadataChangeListResponse getMetadataFieldHistory(final UUID id,
                                                                            final String field,
                                                                            final UUID requestingUserId) {
-    // A null requester is the platform-admin surface, which bypasses per-user scoping. Otherwise
-    // the same personal-vs-org scoping as the other venue reads applies: a personal workspace
-    // shares one schema across users, so the caller must own the venue or hold a grant on it.
-    if (requestingUserId != null && TenantKeys.isPersonalWorkspace()) {
-      requireVenueAccessible(id, requestingUserId);
-    } else {
-      requireVenue(id);
-    }
+    requireVenueReadable(id, requestingUserId);
     return new VenueDtos.VenueMetadataChangeListResponse(
         venueMetadataChangeMapper.findByVenueAndField(id, field).stream()
+            .map(VenueDtoMapper::toMetadataChangeResponse)
+            .toList());
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public VenueDtos.VenueMetadataChangeListResponse getMetadataChanges(final UUID id,
+                                                                      final int limit,
+                                                                      final int offset,
+                                                                      final UUID requestingUserId) {
+    requireVenueReadable(id, requestingUserId);
+    return new VenueDtos.VenueMetadataChangeListResponse(
+        venueMetadataChangeMapper.findByVenueId(id, limit, offset).stream()
             .map(VenueDtoMapper::toMetadataChangeResponse)
             .toList());
   }
@@ -330,6 +336,21 @@ public class VenueServiceImpl implements VenueService {
           }
           return new VenueNotFoundException(id);
         });
+  }
+
+  /**
+   * Guards a venue read. A {@code null} requester is the platform-admin surface, which bypasses
+   * per-user scoping; otherwise the same personal-vs-org scoping as the other venue reads applies —
+   * a personal workspace shares one schema across users, so the caller must own the venue or hold
+   * a grant on it. Throws {@link VenueNotFoundException} when the venue does not exist and
+   * {@link AccessDeniedException} when the caller has no access.
+   */
+  private void requireVenueReadable(final UUID id, final UUID requestingUserId) {
+    if (requestingUserId != null && TenantKeys.isPersonalWorkspace()) {
+      requireVenueAccessible(id, requestingUserId);
+    } else {
+      requireVenue(id);
+    }
   }
 
   /**

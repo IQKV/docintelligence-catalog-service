@@ -19,6 +19,7 @@ package com.iqkv.docintelligence.catalogservice.venue;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -412,6 +413,61 @@ class VenueServiceImplTest {
     TenantContext.setCurrentTenant(PERSONAL_TENANT_KEY);
     try {
       final var response = service.getMetadataFieldHistory(id, "max_total", null);
+
+      assertThat(response.items()).isEmpty();
+    } finally {
+      TenantContext.clear();
+    }
+    verify(venueMapper, never()).findByIdForUser(any(UUID.class), any(UUID.class));
+  }
+
+  @Test
+  @DisplayName("getMetadataChanges maps the venue's changes, passing limit and offset through")
+  void getMetadataChangesMapsChanges() {
+    final UUID id = UUID.randomUUID();
+    when(venueMapper.findById(id)).thenReturn(Optional.of(savedVenue(id, "Grand Hall")));
+    final VenueMetadataChange change = new VenueMetadataChange();
+    change.setId(UUID.randomUUID());
+    change.setVenueId(id);
+    change.setFieldGroup("capacity");
+    change.setFieldName("max_total");
+    change.setOldValue("100");
+    change.setNewValue("120");
+    change.setChangeSource(VenueMetadataChange.SOURCE_IMPORT);
+    change.setCreatedBy(USER_ID);
+    change.setCreatedAt(Instant.now());
+    when(venueMetadataChangeMapper.findByVenueId(id, 3, 0)).thenReturn(List.of(change));
+
+    final var response = service.getMetadataChanges(id, 3, 0, USER_ID);
+
+    assertThat(response.items()).hasSize(1);
+    final var item = response.items().get(0);
+    assertThat(item.fieldName()).isEqualTo("max_total");
+    assertThat(item.changeSource()).isEqualTo("IMPORT");
+    verify(venueMetadataChangeMapper).findByVenueId(id, 3, 0);
+  }
+
+  @Test
+  @DisplayName("getMetadataChanges throws when the venue does not exist")
+  void getMetadataChangesThrowsWhenVenueMissing() {
+    final UUID id = UUID.randomUUID();
+    when(venueMapper.findById(id)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> service.getMetadataChanges(id, 3, 0, USER_ID))
+        .isInstanceOf(VenueNotFoundException.class);
+    verify(venueMetadataChangeMapper, never()).findByVenueId(any(UUID.class), anyInt(), anyInt());
+  }
+
+  @Test
+  @DisplayName("getMetadataChanges ignores per-user scoping for a platform admin request")
+  void getMetadataChangesBypassesUserScopeForPlatformAdmin() {
+    final UUID id = UUID.randomUUID();
+    when(venueMapper.findById(id)).thenReturn(Optional.of(savedVenue(id, "Grand Hall")));
+    when(venueMetadataChangeMapper.findByVenueId(id, 3, 0)).thenReturn(List.of());
+
+    TenantContext.setCurrentTenant(PERSONAL_TENANT_KEY);
+    try {
+      final var response = service.getMetadataChanges(id, 3, 0, null);
 
       assertThat(response.items()).isEmpty();
     } finally {

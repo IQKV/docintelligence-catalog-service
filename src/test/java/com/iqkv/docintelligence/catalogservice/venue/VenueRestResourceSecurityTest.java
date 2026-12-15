@@ -228,6 +228,23 @@ class VenueRestResourceSecurityTest {
   }
 
   @Test
+  @DisplayName("Metadata change history rejects an anonymous caller once the tenant is resolved")
+  void metadataChangesRejectsAnonymous() throws Exception {
+    mockMvc.perform(get(TENANT_PATH + "/" + UUID_ZERO + "/metadata-changes")
+            .header(TENANT_HEADER, TENANT_KEY))
+        .andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  @DisplayName("Metadata change history rejects a caller without a tenant authority")
+  @WithMockUser(authorities = "PLATFORM_ADMIN")
+  void metadataChangesRejectsNonTenantAuthority() throws Exception {
+    mockMvc.perform(get(TENANT_PATH + "/" + UUID_ZERO + "/metadata-changes")
+            .header(TENANT_HEADER, TENANT_KEY))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
   @DisplayName("Delete venue rejects a MEMBER caller")
   @WithMockUser(authorities = "MEMBER")
   void deleteRejectsMember() throws Exception {

@@ -358,6 +358,37 @@ public class VenueRestResource {
     return ResponseEntity.ok(venueService.getMetadataFieldHistory(id, field, userId));
   }
 
+  @GetMapping("/{id}/metadata-changes")
+  @PreAuthorize("hasAnyAuthority('MEMBER', 'TENANT_OWNER', 'ADMIN')")
+  @Operation(
+      summary = "Get a venue's metadata change history",
+      description = "Returns the append-only provenance history of the given venue across every "
+                    + "metadata field, most recent change first. Paginated with limit/offset so a "
+                    + "compact view can request only the latest few changes. Responds 404 when the "
+                    + "venue does not exist.")
+  @Parameter(name = "X-Tenant-ID", in = ParameterIn.HEADER, required = false,
+             description = "8-char alphanumeric tenant key. "
+                           + "Can be omitted when the JWT carries a tenant_id claim.")
+  @ApiResponses({
+      @ApiResponse(responseCode = "200", description = "Venue change history",
+                   content = @Content(schema = @Schema(implementation = VenueDtos.VenueMetadataChangeListResponse.class))),
+      @ApiResponse(responseCode = "400", description = "Tenant ID could not be resolved", content = @Content),
+      @ApiResponse(responseCode = "401", description = "Missing or invalid JWT", content = @Content),
+      @ApiResponse(responseCode = "403", description = "Access denied — MEMBER, TENANT_OWNER or ADMIN authority required", content = @Content),
+      @ApiResponse(responseCode = "404", description = "Venue not found", content = @Content)
+  })
+  public ResponseEntity<VenueDtos.VenueMetadataChangeListResponse> getMetadataChanges(
+      @Parameter(description = "Venue UUID") @PathVariable final UUID id,
+      @Parameter(description = "Maximum number of rows to return")
+      @RequestParam(defaultValue = "20") final int limit,
+      @Parameter(description = "Zero-based row offset")
+      @RequestParam(defaultValue = "0") final int offset,
+      @AuthenticationPrincipal final Jwt jwt) {
+    final UUID userId = UUID.fromString(jwt.getClaimAsString(JwtClaimNames.USER_ID));
+    final int effectiveLimit = Math.min(limit, 100);
+    return ResponseEntity.ok(venueService.getMetadataChanges(id, effectiveLimit, offset, userId));
+  }
+
   @DeleteMapping
   @PreAuthorize("hasAnyAuthority('TENANT_OWNER', 'ADMIN')")
   @Operation(
