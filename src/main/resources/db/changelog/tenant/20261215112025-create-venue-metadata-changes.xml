@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.33.xsd">
+
+    <!-- Per-field metadata change history — one immutable row per metadata field edit.
+         Lives in the t_{tenantKey} schema (search_path is set by TenantLiquibaseRunner before
+         these changesets run, so no schemaName is set on the statements below).
+
+         venues.metadata is a single JSONB document replaced whole, so it carries no field-level
+         provenance. This table records each {"group","field"} change as an append-only event so a
+         metadata field's history can be read back without diffing document snapshots.
+
+         venue_id is an app-level FK to venues(id); no DB-level FK is declared because the
+         application enforces the constraint and handles cascade deletion via
+         VenueMetadataChangeMapper.deleteByVenueId(). old_value / new_value are JSONB so the
+         native JSON type (string, number, boolean, array) of the metadata item value is
+         preserved. old_value is NULL on the first set; new_value is NULL when the field is
+         cleared. created_by is the IAM user UUID of the user who made the change. -->
+
+    <changeSet id="20261215112025-create-venue-metadata-changes" author="iqkv">
+
+        <createTable tableName="venue_metadata_changes">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <!-- App-level FK to t_{tenantKey}.venues. No DB-level FK. -->
+            <column name="venue_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <!-- Metadata item group, e.g. 'capacity'. NULL for a top-level (non-item) field. -->
+            <column name="field_group" type="VARCHAR(100)"/>
+            <!-- Metadata item field, e.g. 'max_total'. -->
+            <column name="field_name" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <!-- Previous value as JSONB; NULL when the field is set for the first time. -->
+            <column name="old_value" type="JSONB"/>
+            <!-- New value as JSONB; NULL when the field is cleared. -->
+            <column name="new_value" type="JSONB"/>
+            <!-- How the change was made: MANUAL, ENRICHMENT, IMPORT. -->
+            <column name="change_source" type="VARCHAR(30)"/>
+            <!-- IAM user UUID of the user who made the change. -->
+            <column name="created_by" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP" defaultValueComputed="NOW()">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <!-- Covers the per-field history read (findByVenueAndField), newest first. -->
+        <sql>
+            CREATE INDEX idx_venue_metadata_changes_venue_field
+            ON venue_metadata_changes (venue_id, field_name, created_at DESC)
+        </sql>
+
+        <!-- Covers cascade deletion of a venue's history (deleteByVenueId). -->
+        <createIndex tableName="venue_metadata_changes" indexName="idx_venue_metadata_changes_venue_id">
+            <column name="venue_id"/>
+        </createIndex>
+
+        <rollback>
+            <dropIndex tableName="venue_metadata_changes" indexName="idx_venue_metadata_changes_venue_id"/>
+            <sql>DROP INDEX IF EXISTS idx_venue_metadata_changes_venue_field</sql>
+            <dropTable tableName="venue_metadata_changes"/>
+        </rollback>
+
+    </changeSet>
+
+</databaseChangeLog>

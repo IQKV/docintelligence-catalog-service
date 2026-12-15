@@ -26,5 +26,6 @@
     <include file="db/changelog/tenant/20261120203514-create-venue-smart-notes.xml"/>
     <include file="db/changelog/tenant/20261125152116-add-venue-ownership.xml"/>
     <include file="db/changelog/tenant/20261125152117-create-venue-shares.xml"/>
+    <include file="db/changelog/tenant/20261215112025-create-venue-metadata-changes.xml"/>
 
 </databaseChangeLog>
