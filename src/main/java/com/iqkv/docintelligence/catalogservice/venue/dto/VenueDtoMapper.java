@@ -20,6 +20,7 @@ import java.math.BigDecimal;
 import java.util.UUID;
 
 import com.iqkv.docintelligence.venue.Venue;
+import com.iqkv.docintelligence.venue.VenueMetadataChange;
 import com.iqkv.docintelligence.venue.VenueShare;
 
 /**
@@ -272,5 +273,22 @@ public final class VenueDtoMapper {
         share.getRole(),
         share.getGrantedBy(),
         share.getCreatedAt());
+  }
+
+  /**
+   * Translates a {@link VenueMetadataChange} row to its response DTO. {@code oldValue} and
+   * {@code newValue} stay as raw JSON strings — the metadata document is exposed the same way.
+   */
+  public static VenueDtos.VenueMetadataChangeResponse toMetadataChangeResponse(final VenueMetadataChange change) {
+    return new VenueDtos.VenueMetadataChangeResponse(
+        change.getId(),
+        change.getVenueId(),
+        change.getFieldGroup(),
+        change.getFieldName(),
+        change.getOldValue(),
+        change.getNewValue(),
+        change.getChangeSource(),
+        change.getCreatedBy(),
+        change.getCreatedAt());
   }
 }

@@ -331,6 +331,33 @@ public class VenueRestResource {
     return ResponseEntity.ok(venueService.patchVenueMetadata(id, request.metadata(), userId));
   }
 
+  @GetMapping("/{id}/metadata/{field}/history")
+  @PreAuthorize("hasAnyAuthority('MEMBER', 'TENANT_OWNER', 'ADMIN')")
+  @Operation(
+      summary = "Get a metadata field's change history",
+      description = "Returns the append-only provenance history of one metadata item field on the "
+                    + "given venue, most recent change first. The metadata document is replaced "
+                    + "whole, so each recorded change carries the field's value before and after, "
+                    + "who made it and when. Responds 404 when the venue does not exist.")
+  @Parameter(name = "X-Tenant-ID", in = ParameterIn.HEADER, required = false,
+             description = "8-char alphanumeric tenant key. "
+                           + "Can be omitted when the JWT carries a tenant_id claim.")
+  @ApiResponses({
+      @ApiResponse(responseCode = "200", description = "Field change history",
+                   content = @Content(schema = @Schema(implementation = VenueDtos.VenueMetadataChangeListResponse.class))),
+      @ApiResponse(responseCode = "400", description = "Tenant ID could not be resolved", content = @Content),
+      @ApiResponse(responseCode = "401", description = "Missing or invalid JWT", content = @Content),
+      @ApiResponse(responseCode = "403", description = "Access denied — MEMBER, TENANT_OWNER or ADMIN authority required", content = @Content),
+      @ApiResponse(responseCode = "404", description = "Venue not found", content = @Content)
+  })
+  public ResponseEntity<VenueDtos.VenueMetadataChangeListResponse> getMetadataFieldHistory(
+      @Parameter(description = "Venue UUID") @PathVariable final UUID id,
+      @Parameter(description = "Metadata item field, e.g. max_total") @PathVariable final String field,
+      @AuthenticationPrincipal final Jwt jwt) {
+    final UUID userId = UUID.fromString(jwt.getClaimAsString(JwtClaimNames.USER_ID));
+    return ResponseEntity.ok(venueService.getMetadataFieldHistory(id, field, userId));
+  }
+
   @DeleteMapping
   @PreAuthorize("hasAnyAuthority('TENANT_OWNER', 'ADMIN')")
   @Operation(

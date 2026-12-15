@@ -382,4 +382,34 @@ public final class VenueDtos {
    */
   public record VenueShareListResponse(List<VenueShareResponse> items) {
   }
+
+  // ─── Metadata change history ──────────────────────────────────────────────
+
+  /**
+   * One entry of a metadata field's append-only change history — a row of
+   * {@code venue_metadata_changes}. The metadata document is replaced whole, so each entry
+   * records the field's value before and after the edit, who made it and when.
+   *
+   * <p>{@code oldValue} and {@code newValue} are the raw JSON of the field's value, kept as
+   * strings like the metadata document itself; {@code oldValue} is {@code null} on the first set
+   * and {@code newValue} is {@code null} when the field is cleared. {@code changeSource} is one
+   * of {@code MANUAL}, {@code ENRICHMENT} or {@code IMPORT}.
+   */
+  public record VenueMetadataChangeResponse(
+      UUID id,
+      UUID venueId,
+      String fieldGroup,
+      String fieldName,
+      String oldValue,
+      String newValue,
+      String changeSource,
+      UUID createdBy,
+      Instant createdAt) {
+  }
+
+  /**
+   * Full change history of one metadata field on one venue, most recent change first.
+   */
+  public record VenueMetadataChangeListResponse(List<VenueMetadataChangeResponse> items) {
+  }
 }

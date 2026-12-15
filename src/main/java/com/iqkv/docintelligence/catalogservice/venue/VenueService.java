@@ -84,6 +84,14 @@ public interface VenueService {
 
   VenueDtos.VenuePublicResponse patchVenueMetadata(UUID id, String metadata, UUID requestingUserId);
 
+  /**
+   * Returns the append-only change history of one metadata field on one venue, most recent change
+   * first. The field is matched by its metadata item {@code field}. Throws
+   * {@link VenueNotFoundException} when the venue does not exist; in a personal workspace the
+   * caller must own the venue or hold a share grant on it.
+   */
+  VenueDtos.VenueMetadataChangeListResponse getMetadataFieldHistory(UUID id, String field, UUID requestingUserId);
+
   void deletePublicVenue(UUID id, UUID requestingUserId);
 
   void deletePublicVenues(List<UUID> ids, UUID requestingUserId);

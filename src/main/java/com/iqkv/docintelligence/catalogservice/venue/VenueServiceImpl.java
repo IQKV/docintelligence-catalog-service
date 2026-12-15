@@ -27,6 +27,7 @@ import com.iqkv.docintelligence.catalogservice.venue.dto.VenueDtoMapper;
 import com.iqkv.docintelligence.catalogservice.venue.dto.VenueDtos;
 import com.iqkv.docintelligence.venue.Venue;
 import com.iqkv.docintelligence.venue.VenueMapper;
+import com.iqkv.docintelligence.venue.VenueMetadataChangeMapper;
 import com.iqkv.docintelligence.venue.VenueShare;
 import com.iqkv.docintelligence.venue.VenueShareMapper;
 import com.iqkv.foundation.entitlement.plan.PlanQuotaGuard;
@@ -62,6 +63,7 @@ public class VenueServiceImpl implements VenueService {
 
   private final VenueMapper venueMapper;
   private final VenueShareMapper venueShareMapper;
+  private final VenueMetadataChangeMapper venueMetadataChangeMapper;
   private final VenueAssetService venueAssetService;
   private final VenueEmbeddingService embeddingService;
   private final VenueSemanticSearchService semanticSearchService;
@@ -70,6 +72,7 @@ public class VenueServiceImpl implements VenueService {
 
   public VenueServiceImpl(final VenueMapper venueMapper,
                           final VenueShareMapper venueShareMapper,
+                          final VenueMetadataChangeMapper venueMetadataChangeMapper,
                           final VenueAssetService venueAssetService,
                           final VenueEmbeddingService embeddingService,
                           final VenueSemanticSearchService semanticSearchService,
@@ -77,6 +80,7 @@ public class VenueServiceImpl implements VenueService {
                           final PlanQuotaGuard planQuotaGuard) {
     this.venueMapper = venueMapper;
     this.venueShareMapper = venueShareMapper;
+    this.venueMetadataChangeMapper = venueMetadataChangeMapper;
     this.venueAssetService = venueAssetService;
     this.embeddingService = embeddingService;
     this.semanticSearchService = semanticSearchService;
@@ -205,6 +209,24 @@ public class VenueServiceImpl implements VenueService {
     venueMapper.update(venue);
     embeddingService.embed(venue);
     return toPublicResponse(requireVenue(id));
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public VenueDtos.VenueMetadataChangeListResponse getMetadataFieldHistory(final UUID id,
+                                                                           final String field,
+                                                                           final UUID requestingUserId) {
+    // Same personal-vs-org scoping as the other venue reads: a personal workspace shares one
+    // schema across users, so the caller must own the venue or hold a grant on it.
+    if (TenantKeys.isPersonalWorkspace()) {
+      requireVenueAccessible(id, requestingUserId);
+    } else {
+      requireVenue(id);
+    }
+    return new VenueDtos.VenueMetadataChangeListResponse(
+        venueMetadataChangeMapper.findByVenueAndField(id, field).stream()
+            .map(VenueDtoMapper::toMetadataChangeResponse)
+            .toList());
   }
 
   @Override

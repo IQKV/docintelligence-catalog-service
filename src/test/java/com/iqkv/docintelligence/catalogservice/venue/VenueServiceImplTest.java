@@ -37,6 +37,8 @@ import com.iqkv.docintelligence.catalogservice.infrastructure.usage.CatalogMetri
 import com.iqkv.docintelligence.catalogservice.venue.dto.VenueDtos;
 import com.iqkv.docintelligence.venue.Venue;
 import com.iqkv.docintelligence.venue.VenueMapper;
+import com.iqkv.docintelligence.venue.VenueMetadataChange;
+import com.iqkv.docintelligence.venue.VenueMetadataChangeMapper;
 import com.iqkv.docintelligence.venue.VenueShareMapper;
 import com.iqkv.foundation.entitlement.plan.PlanQuotaExceededException;
 import com.iqkv.foundation.entitlement.plan.PlanQuotaGuard;
@@ -66,6 +68,8 @@ class VenueServiceImplTest {
   @Mock
   private VenueShareMapper venueShareMapper;
   @Mock
+  private VenueMetadataChangeMapper venueMetadataChangeMapper;
+  @Mock
   private VenueAssetService venueAssetService;
   @Mock
   private VenueEmbeddingService embeddingService;
@@ -80,8 +84,8 @@ class VenueServiceImplTest {
 
   @BeforeEach
   void setUp() {
-    service = new VenueServiceImpl(venueMapper, venueShareMapper, venueAssetService, embeddingService,
-        semanticSearchService, usageReporter, planQuotaGuard);
+    service = new VenueServiceImpl(venueMapper, venueShareMapper, venueMetadataChangeMapper,
+        venueAssetService, embeddingService, semanticSearchService, usageReporter, planQuotaGuard);
   }
 
   @Test
@@ -354,6 +358,45 @@ class VenueServiceImplTest {
     } finally {
       TenantContext.clear();
     }
+  }
+
+  @Test
+  @DisplayName("getMetadataFieldHistory maps the field's changes to the response")
+  void getMetadataFieldHistoryMapsChanges() {
+    final UUID id = UUID.randomUUID();
+    when(venueMapper.findById(id)).thenReturn(Optional.of(savedVenue(id, "Grand Hall")));
+    final VenueMetadataChange change = new VenueMetadataChange();
+    change.setId(UUID.randomUUID());
+    change.setVenueId(id);
+    change.setFieldGroup("capacity");
+    change.setFieldName("max_total");
+    change.setOldValue("100");
+    change.setNewValue("120");
+    change.setChangeSource(VenueMetadataChange.SOURCE_MANUAL);
+    change.setCreatedBy(USER_ID);
+    change.setCreatedAt(Instant.now());
+    when(venueMetadataChangeMapper.findByVenueAndField(id, "max_total")).thenReturn(List.of(change));
+
+    final var response = service.getMetadataFieldHistory(id, "max_total", USER_ID);
+
+    assertThat(response.items()).hasSize(1);
+    final var item = response.items().get(0);
+    assertThat(item.fieldName()).isEqualTo("max_total");
+    assertThat(item.oldValue()).isEqualTo("100");
+    assertThat(item.newValue()).isEqualTo("120");
+    assertThat(item.changeSource()).isEqualTo("MANUAL");
+    assertThat(item.createdBy()).isEqualTo(USER_ID);
+  }
+
+  @Test
+  @DisplayName("getMetadataFieldHistory throws when the venue does not exist")
+  void getMetadataFieldHistoryThrowsWhenVenueMissing() {
+    final UUID id = UUID.randomUUID();
+    when(venueMapper.findById(id)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> service.getMetadataFieldHistory(id, "max_total", USER_ID))
+        .isInstanceOf(VenueNotFoundException.class);
+    verify(venueMetadataChangeMapper, never()).findByVenueAndField(any(UUID.class), any(String.class));
   }
 
   private Venue savedVenue(final UUID id, final String name) {
