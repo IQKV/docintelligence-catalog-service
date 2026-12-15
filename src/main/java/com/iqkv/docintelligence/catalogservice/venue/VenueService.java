@@ -88,7 +88,8 @@ public interface VenueService {
    * Returns the append-only change history of one metadata field on one venue, most recent change
    * first. The field is matched by its metadata item {@code field}. Throws
    * {@link VenueNotFoundException} when the venue does not exist; in a personal workspace the
-   * caller must own the venue or hold a share grant on it.
+   * caller must own the venue or hold a share grant on it. A {@code null} requesting user is the
+   * platform-admin surface and bypasses that per-user check.
    */
   VenueDtos.VenueMetadataChangeListResponse getMetadataFieldHistory(UUID id, String field, UUID requestingUserId);
 

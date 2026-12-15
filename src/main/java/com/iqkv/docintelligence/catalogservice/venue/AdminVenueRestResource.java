@@ -280,6 +280,32 @@ public class AdminVenueRestResource {
     }
   }
 
+  @GetMapping("/{id}/metadata/{field}/history")
+  @Operation(
+      summary = "Get a tenant venue metadata field's change history (platform admin)",
+      description = "Returns the append-only provenance history of one metadata item field on the "
+                    + "given tenant venue, most recent change first. The metadata document is "
+                    + "replaced whole, so each recorded change carries the field's value before and "
+                    + "after, who made it and when. Responds 404 when the venue does not exist.")
+  @ApiResponses({
+      @ApiResponse(responseCode = "200", description = "Field change history",
+                   content = @Content(schema = @Schema(implementation = VenueDtos.VenueMetadataChangeListResponse.class))),
+      @ApiResponse(responseCode = "401", description = "Missing or invalid JWT", content = @Content),
+      @ApiResponse(responseCode = "403", description = "Access denied — PLATFORM_ADMIN authority required", content = @Content),
+      @ApiResponse(responseCode = "404", description = "Venue not found", content = @Content)
+  })
+  public ResponseEntity<VenueDtos.VenueMetadataChangeListResponse> getMetadataFieldHistory(
+      @Parameter(description = "8-char tenant key") @PathVariable final String tenantKey,
+      @Parameter(description = "Venue UUID") @PathVariable final UUID id,
+      @Parameter(description = "Metadata item field, e.g. max_total") @PathVariable final String field) {
+    try {
+      TenantContext.setCurrentTenant(tenantKey);
+      return ResponseEntity.ok(venueService.getMetadataFieldHistory(id, field, null));
+    } finally {
+      TenantContext.clear();
+    }
+  }
+
   @DeleteMapping
   @Operation(
       summary = "Bulk delete tenant venues (platform admin)",

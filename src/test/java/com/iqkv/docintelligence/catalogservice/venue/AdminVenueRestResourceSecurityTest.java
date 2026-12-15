@@ -93,6 +93,13 @@ class AdminVenueRestResourceSecurityTest {
   }
 
   @Test
+  @DisplayName("Admin venue metadata history rejects an anonymous caller")
+  void adminMetadataHistoryRejectsAnonymous() throws Exception {
+    mockMvc.perform(get(ADMIN_PATH + "/" + UUID_ZERO + "/metadata/max_total/history"))
+        .andExpect(status().isUnauthorized());
+  }
+
+  @Test
   @DisplayName("Admin venue endpoints reject a caller without PLATFORM_ADMIN")
   @WithMockUser(authorities = "MEMBER")
   void adminEndpointsRejectNonPlatformAdmin() throws Exception {

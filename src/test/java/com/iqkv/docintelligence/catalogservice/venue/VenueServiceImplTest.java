@@ -399,6 +399,24 @@ class VenueServiceImplTest {
     verify(venueMetadataChangeMapper, never()).findByVenueAndField(any(UUID.class), any(String.class));
   }
 
+  @Test
+  @DisplayName("getMetadataFieldHistory ignores per-user scoping for a platform admin request")
+  void getMetadataFieldHistoryBypassesUserScopeForPlatformAdmin() {
+    final UUID id = UUID.randomUUID();
+    when(venueMapper.findById(id)).thenReturn(Optional.of(savedVenue(id, "Grand Hall")));
+    when(venueMetadataChangeMapper.findByVenueAndField(id, "max_total")).thenReturn(List.of());
+
+    TenantContext.setCurrentTenant(PERSONAL_TENANT_KEY);
+    try {
+      final var response = service.getMetadataFieldHistory(id, "max_total", null);
+
+      assertThat(response.items()).isEmpty();
+    } finally {
+      TenantContext.clear();
+    }
+    verify(venueMapper, never()).findByIdForUser(any(UUID.class), any(UUID.class));
+  }
+
   private Venue savedVenue(final UUID id, final String name) {
     final Venue venue = new Venue();
     venue.setId(id);

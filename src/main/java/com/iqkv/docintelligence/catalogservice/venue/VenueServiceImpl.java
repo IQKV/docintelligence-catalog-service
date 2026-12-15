@@ -216,9 +216,10 @@ public class VenueServiceImpl implements VenueService {
   public VenueDtos.VenueMetadataChangeListResponse getMetadataFieldHistory(final UUID id,
                                                                            final String field,
                                                                            final UUID requestingUserId) {
-    // Same personal-vs-org scoping as the other venue reads: a personal workspace shares one
-    // schema across users, so the caller must own the venue or hold a grant on it.
-    if (TenantKeys.isPersonalWorkspace()) {
+    // A null requester is the platform-admin surface, which bypasses per-user scoping. Otherwise
+    // the same personal-vs-org scoping as the other venue reads applies: a personal workspace
+    // shares one schema across users, so the caller must own the venue or hold a grant on it.
+    if (requestingUserId != null && TenantKeys.isPersonalWorkspace()) {
       requireVenueAccessible(id, requestingUserId);
     } else {
       requireVenue(id);
