@@ -70,6 +70,8 @@ class VenueServiceImplTest {
   @Mock
   private VenueMetadataChangeMapper venueMetadataChangeMapper;
   @Mock
+  private VenueMetadataHistoryRecorder metadataHistoryRecorder;
+  @Mock
   private VenueAssetService venueAssetService;
   @Mock
   private VenueEmbeddingService embeddingService;
@@ -85,7 +87,8 @@ class VenueServiceImplTest {
   @BeforeEach
   void setUp() {
     service = new VenueServiceImpl(venueMapper, venueShareMapper, venueMetadataChangeMapper,
-        venueAssetService, embeddingService, semanticSearchService, usageReporter, planQuotaGuard);
+        metadataHistoryRecorder, venueAssetService, embeddingService, semanticSearchService,
+        usageReporter, planQuotaGuard);
   }
 
   @Test
@@ -415,6 +418,47 @@ class VenueServiceImplTest {
       TenantContext.clear();
     }
     verify(venueMapper, never()).findByIdForUser(any(UUID.class), any(UUID.class));
+  }
+
+  @Test
+  @DisplayName("patchVenueMetadata records the diff with the requesting author")
+  void patchVenueMetadataRecordsHistory() {
+    final UUID id = UUID.randomUUID();
+    final String before =
+        "{\"_schema_version\":1,\"items\":[{\"group\":\"capacity\",\"field\":\"max_total\",\"value\":100}]}";
+    final Venue existing = savedVenue(id, "Grand Hall");
+    existing.setMetadata(before);
+    when(venueMapper.findByIdForUser(id, USER_ID)).thenReturn(Optional.of(existing));
+    when(venueMapper.findById(id)).thenReturn(Optional.of(existing));
+    final String after = "{\"_schema_version\":1}";
+
+    service.patchVenueMetadata(id, after, USER_ID);
+
+    verify(metadataHistoryRecorder).record(id, before, after, USER_ID);
+  }
+
+  @Test
+  @DisplayName("deleteVenue removes the venue's metadata history")
+  void deleteVenueRemovesMetadataHistory() {
+    final UUID id = UUID.randomUUID();
+    when(venueMapper.findById(id)).thenReturn(Optional.of(savedVenue(id, "Grand Hall")));
+
+    service.deleteVenue(id);
+
+    verify(venueMetadataChangeMapper).deleteByVenueId(id);
+  }
+
+  @Test
+  @DisplayName("deletePublicVenue removes the owner's venue metadata history")
+  void deletePublicVenueRemovesMetadataHistory() {
+    final UUID id = UUID.randomUUID();
+    final Venue venue = savedVenue(id, "My Hall");
+    venue.setCreatedBy(USER_ID);
+    when(venueMapper.findById(id)).thenReturn(Optional.of(venue));
+
+    service.deletePublicVenue(id, USER_ID);
+
+    verify(venueMetadataChangeMapper).deleteByVenueId(id);
   }
 
   private Venue savedVenue(final UUID id, final String name) {

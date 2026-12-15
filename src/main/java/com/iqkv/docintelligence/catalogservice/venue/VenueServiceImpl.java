@@ -64,6 +64,7 @@ public class VenueServiceImpl implements VenueService {
   private final VenueMapper venueMapper;
   private final VenueShareMapper venueShareMapper;
   private final VenueMetadataChangeMapper venueMetadataChangeMapper;
+  private final VenueMetadataHistoryRecorder metadataHistoryRecorder;
   private final VenueAssetService venueAssetService;
   private final VenueEmbeddingService embeddingService;
   private final VenueSemanticSearchService semanticSearchService;
@@ -73,6 +74,7 @@ public class VenueServiceImpl implements VenueService {
   public VenueServiceImpl(final VenueMapper venueMapper,
                           final VenueShareMapper venueShareMapper,
                           final VenueMetadataChangeMapper venueMetadataChangeMapper,
+                          final VenueMetadataHistoryRecorder metadataHistoryRecorder,
                           final VenueAssetService venueAssetService,
                           final VenueEmbeddingService embeddingService,
                           final VenueSemanticSearchService semanticSearchService,
@@ -81,6 +83,7 @@ public class VenueServiceImpl implements VenueService {
     this.venueMapper = venueMapper;
     this.venueShareMapper = venueShareMapper;
     this.venueMetadataChangeMapper = venueMetadataChangeMapper;
+    this.metadataHistoryRecorder = metadataHistoryRecorder;
     this.venueAssetService = venueAssetService;
     this.embeddingService = embeddingService;
     this.semanticSearchService = semanticSearchService;
@@ -137,6 +140,7 @@ public class VenueServiceImpl implements VenueService {
   public void deleteVenue(final UUID id) {
     requireVenue(id);
     venueMapper.deleteById(id);
+    venueMetadataChangeMapper.deleteByVenueId(id);
     reportVenueDelta(-1L);
   }
 
@@ -205,8 +209,10 @@ public class VenueServiceImpl implements VenueService {
   public VenueDtos.VenuePublicResponse patchVenueMetadata(final UUID id, final String metadata,
                                                           final UUID requestingUserId) {
     final Venue venue = requireVenueAccessible(id, requestingUserId);
+    final String previousMetadata = venue.getMetadata();
     venue.setMetadata(metadata);
     venueMapper.update(venue);
+    metadataHistoryRecorder.record(id, previousMetadata, metadata, requestingUserId);
     embeddingService.embed(venue);
     return toPublicResponse(requireVenue(id));
   }
@@ -235,6 +241,7 @@ public class VenueServiceImpl implements VenueService {
     final Venue venue = requireVenue(id);
     requireOwnerOrAdmin(venue, requestingUserId);
     venueMapper.deleteById(id);
+    venueMetadataChangeMapper.deleteByVenueId(id);
     reportVenueDelta(-1L);
   }
 
@@ -245,6 +252,7 @@ public class VenueServiceImpl implements VenueService {
       venueMapper.findById(id).ifPresent(v -> requireOwnerOrAdmin(v, requestingUserId));
     }
     ids.forEach(venueMapper::deleteById);
+    ids.forEach(venueMetadataChangeMapper::deleteByVenueId);
     if (!ids.isEmpty()) {
       reportVenueDelta(-ids.size());
     }
