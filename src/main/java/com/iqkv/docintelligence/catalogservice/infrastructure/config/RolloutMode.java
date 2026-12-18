@@ -28,8 +28,7 @@ package com.iqkv.docintelligence.catalogservice.infrastructure.config;
  *       Tenant context is resolved from the {@code X-Tenant-ID} header or the
  *       {@code tenant_id} JWT claim on every request.</li>
  *   <li>{@link #SINGLE_TENANT} — all users share a single pre-provisioned tenant
- *       schema. Tenant context is resolved from the default tenant key configured
- *       in {@code iqkv.tenancy.default-tenant-key}.</li>
+ *       schema. Tenant context is resolved from the default tenant key.</li>
  * </ul>
  */
 public enum RolloutMode {

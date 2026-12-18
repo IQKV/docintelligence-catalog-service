@@ -144,11 +144,6 @@ iqkv:
     # Must be the same value across all core services (IAM, Billing, CMS, etc.).
     rollout-mode: ${ROLLOUT_MODE:MULTI_TENANT}
   tenancy:
-    # Default tenant key for SINGLE_TENANT mode (optional).
-    # Format: 8-character NanoID using alphabet [a-z0-9], e.g. abc12345
-    default-tenant-key: platform
-    # Display name for the default tenant in SINGLE_TENANT mode
-    default-tenant-name: ${DEFAULT_TENANT_NAME:Acme Corp.}
     schema-prefix: t_
     default-schema: public
     provisioning-timeout: PT10M
